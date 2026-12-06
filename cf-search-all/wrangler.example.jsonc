@@ -1,0 +1,35 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "we-can-find",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-04-01",
+  "observability": {
+    "enabled": true,
+    "traces": {
+      "enabled": true
+    }
+  },
+  "assets": {
+    "directory": "./public",
+    "binding": "ASSETS",
+    "run_worker_first": ["/api/*"]
+  },
+  "d1_databases": [
+    {
+      "binding": "AUTH_DB",
+      "database_name": "we-can-find-auth-db",
+      // Run `npx wrangler d1 create we-can-find-auth-db` and paste the returned UUID below:
+      "database_id": "<YOUR_CLOUDFLARE_D1_DATABASE_ID>",
+      "migrations_dir": "migrations"
+    }
+  ]
+  // Optional: bind a custom domain on your Cloudflare Zone.
+  // When configured here, `npm run sync-assets` automatically injects this domain
+  // into the packaged companion extension ZIP without modifying git-tracked source files.
+  // "routes": [
+  //   {
+  //     "pattern": "we-can-find.yourdomain.com",
+  //     "custom_domain": true
+  //   }
+  // ]
+}

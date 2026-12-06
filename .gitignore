@@ -1,0 +1,54 @@
+# ==============================================================================
+# Local-First Vault & Personal Runtime Data (NEVER commit!)
+# ==============================================================================
+account_config.enc.json
+auth_sessions.enc.json
+vault_meta.json
+*.enc.json
+lab_notes/
+logs/
+saved_threads/
+search_history/
+data/
+
+# ==============================================================================
+# Cloudflare Workers Private Config, Secrets & Build Outputs
+# (Copy cf-search-all/wrangler.example.jsonc -> cf-search-all/wrangler.jsonc locally)
+# ==============================================================================
+cf-search-all/wrangler.jsonc
+cf-search-all/public/
+cf-search-all/.wrangler/
+cf-search-all/.wrangler-cfg/
+cf-search-all/worker-configuration.d.ts
+cf-search-all/node_modules/
+node_modules/
+
+# ==============================================================================
+# Environment Variables, Secrets & Databases
+# ==============================================================================
+.env
+.env.*
+!.env.example
+.dev.vars
+.dev.vars.*
+.jwt_secret
+*.db
+*.sqlite
+*.sqlite3
+*.log
+*.pem
+*.key
+
+# ==============================================================================
+# Python / OS / IDE Artifacts
+# ==============================================================================
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+.pytest_cache/
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

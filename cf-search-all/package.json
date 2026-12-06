@@ -1,0 +1,13 @@
+{
+  "name": "cf-we-can-find",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "sync-assets": "node scripts/sync_assets.mjs",
+    "types": "wrangler types",
+    "dev": "npm run sync-assets && wrangler dev",
+    "deploy": "npm run sync-assets && wrangler deploy",
+    "deploy:dry": "npm run sync-assets && wrangler deploy --dry-run"
+  }
+}

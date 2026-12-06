@@ -1,0 +1,891 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>we-can-find · 添加任何来源，搜索任何信息</title>
+  <link rel="stylesheet" href="/static/style.css?v=5.18" />
+</head>
+<body>
+  <div id="toast-container" class="toast-container"></div>
+
+  <!-- ==================== AUTH GATE MODAL (OPEN REGISTRATION & DUAL PASSWORD) ==================== -->
+  <div id="auth-gate-modal" class="auth-gate hidden">
+    <div class="auth-card">
+      <div class="auth-brand">
+        <span class="brand-mark"></span>
+        <span>we-can-find</span>
+        <span class="auth-pill">Local-First 多用户版</span>
+      </div>
+      <p class="auth-sub">添加任何来源，搜索任何信息。只要你添加了来源，就可以尽情的去检索你来源里面需要的信息。服务器仅保存密码哈希，您的 AI 接口密钥、来源登录态、检索历史、笔记与运行日志全部加密存档在您自己电脑的本地文件夹中。</p>
+
+      <!-- Tabs (hidden in quick-unlock mode) -->
+      <div id="auth-tabs-bar" class="auth-tabs">
+        <button type="button" class="auth-tab active" data-auth-tab="login">账号登录</button>
+        <button type="button" class="auth-tab" data-auth-tab="register">免费注册</button>
+      </div>
+
+      <!-- Mode 1: Login Form -->
+      <form id="auth-login-form" class="auth-form">
+        <div class="field">
+          <label>用户名</label>
+          <input type="text" id="auth-login-user" autocomplete="username" placeholder="输入您的账号" required />
+        </div>
+        <div class="field">
+          <label>登录密码</label>
+          <div class="pwd-wrap">
+            <input type="password" id="auth-login-pwd" autocomplete="current-password" placeholder="输入登录密码" required />
+            <button type="button" class="pwd-eye-btn" data-toggle-pwd="auth-login-pwd" title="显示/隐藏密码" aria-label="显示/隐藏密码"></button>
+          </div>
+        </div>
+        <div class="field">
+          <label>二次密码（本地文件夹加密锁）</label>
+          <div class="pwd-wrap">
+            <input type="password" id="auth-login-sec" autocomplete="off" placeholder="用于本地 AES-256 解密配置与登录态" required />
+            <button type="button" class="pwd-eye-btn" data-toggle-pwd="auth-login-sec" title="显示/隐藏密码" aria-label="显示/隐藏密码"></button>
+          </div>
+        </div>
+        <div id="auth-login-err" class="auth-err hidden"></div>
+        <button type="submit" id="btn-auth-login-submit" class="btn-dark auth-submit">登录并解锁本地存档</button>
+      </form>
+
+      <!-- Mode 2: Free Register Form -->
+      <form id="auth-register-form" class="auth-form hidden">
+        <div class="field">
+          <label>用户名（2~24 位中英文、数字或下划线）</label>
+          <input type="text" id="auth-reg-user" autocomplete="username" placeholder="例如：wecanfind_01" required />
+        </div>
+        <div class="field">
+          <label>登录密码（≥ 6 位）</label>
+          <div class="pwd-wrap">
+            <input type="password" id="auth-reg-pwd" autocomplete="new-password" placeholder="用于验证账号身份" required />
+            <button type="button" class="pwd-eye-btn" data-toggle-pwd="auth-reg-pwd" title="显示/隐藏密码" aria-label="显示/隐藏密码"></button>
+          </div>
+        </div>
+        <div class="field">
+          <label>二次密码（≥ 6 位，须与登录密码不同）</label>
+          <div class="pwd-wrap">
+            <input type="password" id="auth-reg-sec" autocomplete="new-password" placeholder="本地加密锁口令，请务必牢记" required />
+            <button type="button" class="pwd-eye-btn" data-toggle-pwd="auth-reg-sec" title="显示/隐藏密码" aria-label="显示/隐藏密码"></button>
+          </div>
+        </div>
+        <div class="field">
+          <label>确认二次密码</label>
+          <div class="pwd-wrap">
+            <input type="password" id="auth-reg-sec2" autocomplete="new-password" placeholder="再次输入二次密码" required />
+            <button type="button" class="pwd-eye-btn" data-toggle-pwd="auth-reg-sec2" title="显示/隐藏密码" aria-label="显示/隐藏密码"></button>
+          </div>
+        </div>
+        <div id="auth-reg-err" class="auth-err hidden"></div>
+        <button type="submit" id="btn-auth-reg-submit" class="btn-dark auth-submit">立即免费注册并进入</button>
+      </form>
+
+      <!-- Mode 3: Quick Second-Password Unlock (after page refresh) -->
+      <form id="auth-unlock-form" class="auth-form hidden">
+        <div class="unlock-user-box">
+          <span>当前已登录账号：</span>
+          <strong id="unlock-username-label">-</strong>
+        </div>
+        <div class="field">
+          <label>请输入二次密码以解锁本地加密存档</label>
+          <div class="pwd-wrap">
+            <input type="password" id="auth-unlock-sec" autocomplete="off" placeholder="二次密码仅存于当前页面内存，刷新后自动清空" required />
+            <button type="button" class="pwd-eye-btn" data-toggle-pwd="auth-unlock-sec" title="显示/隐藏密码" aria-label="显示/隐藏密码"></button>
+          </div>
+        </div>
+        <div id="auth-unlock-err" class="auth-err hidden"></div>
+        <button type="submit" id="btn-auth-unlock-submit" class="btn-dark auth-submit">验证并解锁</button>
+        <button type="button" id="btn-auth-switch-account" class="text-btn" style="margin-top:4px;text-align:center;">切换或退出当前账号</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Floating Citation Quick-Trace Popover (for Note Reader & Long Reports) -->
+  <div id="cite-quick-pop" class="cite-pop hidden">
+    <div class="cite-pop-head">
+      <strong id="cp-source">来源</strong>
+      <button type="button" id="cp-open-btn" class="btn-dark btn-xs">直达原帖 ↗</button>
+    </div>
+    <div id="cp-title" class="cite-pop-title"></div>
+    <div id="cp-snippet" class="cite-pop-snippet"></div>
+  </div>
+
+  <!-- Minimalist Top Navigation -->
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand" id="btn-brand-home" title="新建检索">
+        <span class="brand-mark"></span>
+        <span class="brand-text">we-can-find</span>
+      </div>
+
+      <nav class="main-nav">
+        <button class="nav-item active" data-tab="qa">问答检索</button>
+        <button class="nav-item" data-tab="library">已存原帖 <span id="badge-threads" class="nav-count">0</span></button>
+        <button class="nav-item" data-tab="notes">我的笔记 <span id="badge-notes" class="nav-count">0</span></button>
+        <button class="nav-item" data-tab="forums">数据源 <span id="badge-forums" class="nav-count">0</span><span id="forums-update-badge" class="update-pill hidden" title="浏览器伴侣扩展有新版本可更新">可更新</span></button>
+      </nav>
+
+      <div class="top-actions">
+        <label class="collab-top-switch" title="开启后自动将图片/视频分配给视觉模型，推理与重写分配给文本强模型协同完成">
+          <input type="checkbox" id="chk-top-collab" />
+          <span>多模型协同</span>
+        </label>
+        <button id="btn-toggle-history" class="icon-btn">历史</button>
+        <button id="btn-open-settings" class="icon-btn">
+          <span id="ai-status-dot" class="dot warn"></span>
+          <span id="ai-status-title">模型设置</span>
+        </button>
+        <button id="btn-open-vault" class="icon-btn" title="管理本地加密存档文件夹、运行日志与账号切换">
+          <span id="vault-dot" class="dot warn"></span>
+          <span id="vault-btn-label">绑定本地文件夹</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Subtle Interactive Login Bar -->
+  <div id="login-active-banner" class="auth-bar hidden">
+    <span id="login-banner-msg">请在弹出的浏览器窗口中完成登录...</span>
+    <button id="btn-finish-login" class="btn-dark btn-xs">完成并保存</button>
+  </div>
+
+  <!-- History Drawer (Searchable & Batch Managed) -->
+  <div id="history-drawer" class="drawer-mask hidden">
+    <aside class="drawer-panel">
+      <div class="drawer-head">
+        <div style="display:flex;align-items:center;gap:8px;">
+          <strong>检索历史</strong>
+          <span id="hist-total-badge" class="note-tag">0 条</span>
+        </div>
+        <button id="btn-close-history" class="close-x">✕</button>
+      </div>
+      <div class="hist-controls">
+        <input type="search" id="hist-search-input" class="hist-search-input" placeholder="搜索历史问题、正文、关键词或来源..." />
+        <div class="hist-filter-row">
+          <div class="hist-filter-pills">
+            <button type="button" id="btn-hist-filter-all" class="pill-btn btn-xs active">全部</button>
+            <button type="button" id="btn-hist-filter-starred" class="pill-btn btn-xs">★ 仅收藏</button>
+          </div>
+          <div class="hist-quick-ops">
+            <button type="button" id="btn-hist-dedup" class="text-btn" style="font-size:11.5px;" title="合并同问题重复历史（保留最新且保护已收藏项）">一键去重</button>
+            <button type="button" id="btn-hist-clear-unstarred" class="text-btn" style="font-size:11.5px;color:#e11d48;" title="保留所有 ★ 收藏记录，清理其余临时历史">清理未收藏</button>
+          </div>
+        </div>
+        <div id="hist-batch-bar" class="hist-batch-bar hidden">
+          <label class="inline-chk" style="font-size:12px;font-weight:600;color:var(--ink);">
+            <input type="checkbox" id="chk-hist-select-all" />
+            <span id="hist-select-summary">全选当前</span>
+          </label>
+          <div style="display:flex;gap:6px;align-items:center;">
+            <button type="button" id="btn-hist-batch-export" class="btn-light btn-xs">导出 (.md)</button>
+            <button type="button" id="btn-hist-batch-delete" class="btn-danger-soft btn-xs" disabled>删除</button>
+          </div>
+        </div>
+      </div>
+      <div id="sidebar-history-list" class="history-list"></div>
+    </aside>
+  </div>
+
+  <!-- Main Workspace -->
+  <main class="workspace">
+    <!-- ==================== VIEW 1: MULTIMODAL Q&A ==================== -->
+    <section id="tab-qa" class="view active">
+      <div id="qa-stage" class="qa-stage centered">
+        <div id="studio-hero" class="hero-minimal">
+          <h1>添加任何来源，搜索任何信息</h1>
+          <p>只要你添加了来源，就可以尽情的去检索你来源里面需要的信息。</p>
+          <div id="hero-companion-tip" class="hero-guide-strip">
+            <span class="hg-badge">伴侣扩展说明</span>
+            <span id="hero-companion-text">
+              安装开源「浏览器伴侣扩展 v2.0.0」即可打通任意来源：① 填入任意网站或视频平台（知乎/小红书/B站/YouTube/抖音/微博/论坛等）登录后一键获取并加密保存个人凭证至本地文件夹；② 用您自己的真实登录会话在后台静默检索各来源正文、字幕与评论。
+            </span>
+            <button type="button" id="btn-hero-goto-sources" class="ref-link-btn">去数据源安装/管理 ↗</button>
+          </div>
+        </div>
+
+        <!-- Pure Search Box with Unlimited Multimodal Attachments -->
+        <div id="main-search-box" class="search-box">
+          <textarea
+            id="question-input"
+            rows="2"
+            placeholder="输入任意你想搜索的信息或问题（支持直接粘贴截图、拖拽上传任意数量与大小的图片 / PDF / 数据表 / 视频）..."
+          ></textarea>
+
+          <!-- Uploaded Attachments Preview Strip -->
+          <div id="attachment-chips" class="att-strip hidden"></div>
+
+          <div class="search-controls">
+            <div class="controls-left">
+              <!-- Source Selector Popover -->
+              <div class="popover-anchor">
+                <button type="button" id="btn-source-popover" class="minimal-trigger">
+                  <span id="source-summary-label">检索源 ▾</span>
+                </button>
+                <div id="source-popover" class="source-popover hidden">
+                  <label class="pop-row pop-head">
+                    <input type="checkbox" id="chk-live-collect" checked />
+                    <span>实时检索外部数据源</span>
+                  </label>
+                  <div class="pop-divider"></div>
+                  <div id="popover-source-list" class="pop-list"></div>
+                </div>
+              </div>
+
+              <!-- Unlimited File/Image/Video Attachment Trigger -->
+              <input type="file" id="chat-file-input" multiple class="hidden" />
+              <button type="button" id="btn-attach-files" class="minimal-trigger" title="上传图片、PDF、表格或视频（不限数量与大小）">
+                <span id="btn-attach-label">+ 上传图片/文件/视频</span>
+              </button>
+            </div>
+
+            <button id="btn-ask" class="btn-send">
+              <span id="btn-ask-text">检索</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Quiet Status & Rewritten Query Caption -->
+      <div id="stream-status-bar" class="status-line hidden">
+        <span id="telemetry-spinner" class="spinner-xs"></span>
+        <span id="telemetry-msg">准备检索...</span>
+        <span id="telemetry-kw" class="status-kw"></span>
+      </div>
+
+      <!-- Clean Two-Column Reading Split (Multi-turn Stacked Conversation on Left!) -->
+      <div id="qa-result-grid" class="reading-layout hidden">
+        <article class="answer-pane">
+          <!-- Linked Note Context Banner (Mode B / Mode C) -->
+          <div id="qa-note-context-bar" class="note-ctx-bar hidden">
+            <span id="qa-note-context-label">正在基于笔记继续追问</span>
+            <div style="display:flex;gap:8px;align-items:center;flex-shrink:0;">
+              <button type="button" id="btn-ctx-update-note" class="btn-dark btn-xs hidden">同步更新回原笔记</button>
+              <button type="button" id="btn-ctx-unlink-note" class="text-btn" style="font-size:12px;">退出笔记关联</button>
+            </div>
+          </div>
+
+          <!-- Stacked Q&A Turns Container (Previous answers are NEVER overwritten!) -->
+          <div id="turns-container" class="turns-stack"></div>
+
+          <div class="answer-toolbar">
+            <button id="btn-update-linked-note" class="text-btn hidden" style="font-weight:600;color:var(--ink);">同步更新回原笔记</button>
+            <button id="btn-save-report-note" class="text-btn">存入我的笔记</button>
+            <button id="btn-export-md" class="text-btn">导出完整对话 (.md)</button>
+          </div>
+
+          <!-- Persistent Follow-up Composer -->
+          <div id="followup-box" class="followup-box hidden">
+            <div id="followup-att-chips" class="att-strip hidden" style="margin-bottom:8px;"></div>
+            <div class="followup-row">
+              <input type="text" id="followup-input" placeholder="在上方解答基础上继续追问（支持粘贴新图片或勾选重搜新帖）..." />
+              <input type="file" id="followup-file-input" multiple class="hidden" />
+              <button type="button" id="btn-followup-attach" class="btn-light btn-xs" title="为本轮追问添加图片/视频/文件">+ 附件</button>
+              <label class="inline-chk" title="勾选后将结合前序问题与本次追问重新剖析关键词并去各平台搜新帖">
+                <input type="checkbox" id="chk-followup-recollect" />
+                <span>重搜新帖</span>
+              </label>
+              <div class="popover-anchor">
+                <button type="button" id="btn-followup-source-pop" class="btn-light btn-xs" title="快捷选择本次追问重搜的数据源">选源 ▾</button>
+                <div id="followup-source-popover" class="source-popover pop-upward hidden">
+                  <div class="muted" style="font-size:11.5px;padding:4px 8px 6px;">选择重搜数据源（自动勾选重搜）</div>
+                  <div id="followup-popover-source-list" class="pop-list"></div>
+                </div>
+              </div>
+              <button id="btn-followup-send" class="btn-dark btn-xs">继续追问</button>
+            </div>
+          </div>
+        </article>
+
+        <aside class="sources-pane">
+          <div class="sources-head">
+            <span>各源检索原帖与评论记录</span>
+            <span id="res-floors-count" class="sources-count">0 篇</span>
+          </div>
+          <div id="source-receipts-bar" class="receipts-bar hidden"></div>
+          <div id="res-floors-list" class="sources-list"></div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 2: SAVED THREADS ==================== -->
+    <section id="tab-library" class="view">
+      <div class="section-bar">
+        <div>
+          <h2>已收录原帖与评论</h2>
+          <p class="muted">本地持久保存的各平台原帖正文及评论楼层（点击原文自动保持已登录全屏窗口打开）</p>
+        </div>
+      </div>
+
+      <div class="inline-form-bar">
+        <input type="url" id="direct-url-input" placeholder="粘贴任意单帖完整链接 https://... 直接提取正文与楼层入库" />
+        <input type="text" id="direct-forum-name" class="input-sm" placeholder="来源名称（选填）" />
+        <button id="btn-collect-url" class="btn-dark">提取入库</button>
+      </div>
+
+      <div class="filter-row">
+        <input type="search" id="library-search-input" placeholder="搜索已存标题、正文或评论关键词..." />
+        <label class="inline-chk">
+          <input type="checkbox" id="chk-starred-only" />
+          <span>仅看星标</span>
+        </label>
+      </div>
+
+      <!-- Source Filter Pills -->
+      <div class="tab-pills" id="library-source-pills" style="margin-bottom:10px;"></div>
+
+      <!-- Compact Batch Management Bar -->
+      <div id="library-batch-bar" class="batch-bar hidden">
+        <div class="batch-bar-left">
+          <label class="inline-chk" style="font-weight:600;color:var(--ink);">
+            <input type="checkbox" id="chk-lib-select-all" />
+            <span id="lib-select-summary">全选当前</span>
+          </label>
+          <button type="button" id="btn-lib-invert-sel" class="text-btn" style="font-size:12px;">反选</button>
+          <button type="button" id="btn-lib-clear-sel" class="text-btn hidden" style="font-size:12px;">取消选择</button>
+        </div>
+        <div class="batch-bar-actions">
+          <button type="button" id="btn-lib-batch-star" class="btn-light btn-xs" disabled>★ 批量收藏</button>
+          <button type="button" id="btn-lib-batch-unstar" class="btn-light btn-xs" disabled>☆ 取消收藏</button>
+          <button type="button" id="btn-lib-batch-to-note" class="btn-light btn-xs" disabled>合并存入笔记</button>
+          <button type="button" id="btn-lib-batch-export" class="btn-light btn-xs">导出 (.md)</button>
+          <button type="button" id="btn-lib-batch-delete" class="btn-danger-soft btn-xs" disabled>批量删除</button>
+          <button type="button" id="btn-lib-clear-unstarred" class="text-btn" style="font-size:12px;color:#e11d48;" title="一键清理所有未加星标的临时原帖，保留已收藏内容">清理未收藏</button>
+        </div>
+      </div>
+
+      <div id="library-list" class="stack-list"></div>
+    </section>
+
+    <!-- ==================== VIEW 3: LAB NOTES ==================== -->
+    <section id="tab-notes" class="view">
+      <div class="section-bar">
+        <div>
+          <h2>我的笔记簿</h2>
+          <p class="muted">点击任意笔记展开阅读（点击正文内 `[n]` 引用角标可直接定位并溯源跳转原帖）</p>
+        </div>
+        <div class="bar-btns">
+          <input type="file" id="note-import-file" accept=".json,.md,.txt" multiple class="hidden" />
+          <button id="btn-import-notes" class="btn-light">导入分享笔记</button>
+          <button id="btn-share-current-notes" class="btn-light">导出分享包 (.ebnote.json)</button>
+          <button id="btn-export-all-notes" class="btn-light">导出文档 (.md)</button>
+          <button id="btn-show-new-note" class="btn-dark">+ 新建笔记</button>
+        </div>
+      </div>
+
+      <div class="filter-row">
+        <input type="search" id="notes-search-input" placeholder="搜索笔记标题、正文、批注或分类..." />
+      </div>
+
+      <div class="tab-pills" id="note-cat-pills"></div>
+
+      <!-- Mode C: Multi-Note Selection & Joint Follow-Up Batch Bar -->
+      <div id="notes-batch-bar" class="batch-bar hidden" style="margin-top:8px;">
+        <div class="batch-bar-left">
+          <label class="inline-chk" style="font-weight:600;color:var(--ink);">
+            <input type="checkbox" id="chk-notes-select-all" />
+            <span id="notes-select-summary">全选当前</span>
+          </label>
+          <button type="button" id="btn-notes-clear-sel" class="text-btn hidden" style="font-size:12px;">取消选择</button>
+        </div>
+        <div class="batch-bar-actions">
+          <button type="button" id="btn-notes-joint-followup" class="btn-dark btn-xs" disabled>基于选中笔记联合追问 ↗</button>
+          <button type="button" id="btn-notes-batch-share" class="btn-light btn-xs" disabled>导出分享包</button>
+          <button type="button" id="btn-notes-batch-delete" class="btn-danger-soft btn-xs" disabled>批量删除</button>
+        </div>
+      </div>
+
+      <div id="notes-list" class="notes-cards-grid"></div>
+    </section>
+
+    <!-- ==================== VIEW 4: UNIFIED DATA SOURCES ==================== -->
+    <section id="tab-forums" class="view">
+      <div class="section-bar">
+        <div>
+          <h2>数据源管理</h2>
+          <p class="muted">添加任何你想检索的来源，每个账号独立管理自己的数据源与登录态（加密保存至您的本地文件夹，绝不共用他人账号）</p>
+        </div>
+        <button id="btn-show-add-forum" class="btn-dark">+ 添加数据源</button>
+      </div>
+
+      <!-- Browser Companion Status & Download Banner -->
+      <div id="companion-banner" class="companion-banner">
+        <div class="companion-banner-left">
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+            <span id="companion-dot" class="dot warn"></span>
+            <strong id="companion-status-title" style="font-size:13.5px;">浏览器伴侣扩展：检测中...</strong>
+          </div>
+          <div class="companion-purpose-list">
+            <div><strong>作用 ① 通用一键登录打通任意来源：</strong>添加任意网站或视频平台后，点「① 去原站登录」完成登录，再点「② 我已登录 · 保存」，扩展自动采集该站点个人登录凭证并 AES-256 加密存入本地文件夹（免手动找 Cookie）。</div>
+            <div><strong>作用 ② 本机静默助采视频平台与需登录站点：</strong>针对小红书、知乎、B站、YouTube、抖音、微博及任意需登录/JS渲染网站，伴侣使用您本机真实会话后台静默提取正文、视频简介/字幕与评论，抓完即关，零云端账号共享。</div>
+          </div>
+          <p id="companion-status-desc" class="muted" style="font-size:12px;margin-top:6px;">
+            安装步骤：点击右侧下载 .zip → 右键「全部解压缩」→ Chrome/Edge 打开 <code>chrome://extensions</code> 开启右上角「开发者模式」→ 点「加载未打包的扩展程序」选中含 <code>manifest.json</code> 的文件夹（或直接把该文件夹拖进页面）→ 刷新本页。
+          </p>
+        </div>
+        <div class="companion-banner-actions">
+          <a id="btn-download-companion" href="/api/companion/download" class="btn-dark btn-xs" download="we-can-find-companion.zip">下载伴侣扩展 (.zip)</a>
+          <button type="button" id="btn-recheck-companion" class="btn-light btn-xs">刷新检测</button>
+        </div>
+      </div>
+
+      <!-- Active Login Waiting Guide Bar (Appears after clicking "① 去原站登录") -->
+      <div id="source-login-wait-bar" class="login-wait-bar hidden">
+        <span id="slw-msg">已在新标签页打开原站，请完成登录后返回点击右侧按钮保存登录态。</span>
+        <div style="display:flex;gap:8px;align-items:center;">
+          <button type="button" id="btn-slw-confirm" class="btn-dark btn-xs">我已登录 · 立即检测并保存</button>
+          <button type="button" id="btn-slw-dismiss" class="text-btn">取消</button>
+        </div>
+      </div>
+
+      <div id="forum-form-card" class="clean-card hidden" style="margin-bottom:18px;">
+        <h3 id="forum-form-title" style="font-size:15px;margin-bottom:14px;">添加数据源</h3>
+        <input type="hidden" id="forum-edit-id" value="" />
+        <div class="form-grid">
+          <div class="field">
+            <label>类型</label>
+            <select id="f-source-type">
+              <option value="web_forum">任意网站 / 论坛 / 视频平台（B站、YouTube、抖音、知乎、小红书等）</option>
+              <option value="notebooklm">Google NotebookLM 笔记本</option>
+              <option value="mcp_stdio">本地 MCP 工具</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>名称</label>
+            <input type="text" id="f-name" placeholder="例如：B站 / YouTube / 抖音 / 微博 / 任意社区或文档站" />
+          </div>
+          <div class="field" id="f-url-group">
+            <label id="f-url-label">网址</label>
+            <input type="text" id="f-base-url" placeholder="https://..." />
+          </div>
+          <div class="field" id="f-lang-group">
+            <label>检索语言</label>
+            <select id="f-lang">
+              <option value="zh">中文</option>
+              <option value="en">英文</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>单次采集数量（无上限，自由设定）</label>
+            <input type="number" id="f-max-results" min="1" value="5" placeholder="如 5 / 15 / 30" />
+          </div>
+          <div class="field span-2" id="f-search-tpl-group">
+            <label>站内搜索模板（选填，留空则自动适配）</label>
+            <input type="text" id="f-search-tpl" placeholder="可留空；或填含 {query} 的搜索地址" />
+          </div>
+          <div class="field span-2 hidden" id="f-mcp-config-group">
+            <label>MCP 配置 JSON</label>
+            <input type="text" id="f-config-json" placeholder='{"command":"...","args":[],"tool_name":"..."}' />
+          </div>
+          <div class="field span-2 hidden" id="f-nlm-opt-group">
+            <label class="inline-chk" style="padding-top:4px;font-weight:500;color:#27272a;">
+              <input type="checkbox" id="f-nlm-allow-local" />
+              <span>本地单机模式：允许调用本机已授权的 NotebookLM MCP 检索（默认关闭，多用户/云端绝不共享站长笔记本）</span>
+            </label>
+          </div>
+          <div class="field span-2">
+            <label>备注（选填）</label>
+            <input type="text" id="f-notes" placeholder="用途说明" />
+          </div>
+        </div>
+        <div class="card-foot-left">
+          <button id="btn-save-forum" class="btn-dark">保存</button>
+          <button id="btn-cancel-forum" class="btn-light">取消</button>
+        </div>
+      </div>
+
+      <div id="forums-grid" class="cards-grid"></div>
+    </section>
+  </main>
+
+  <datalist id="note-category-datalist"></datalist>
+
+  <!-- ==================== MODAL A: QUICK SAVE NOTE ==================== -->
+  <div id="save-note-modal" class="modal-mask hidden">
+    <div class="modal-box">
+      <div class="modal-head">
+        <h3 id="save-note-modal-title">存入我的笔记</h3>
+        <button id="btn-close-save-note" class="close-x">✕</button>
+      </div>
+      <div class="form-grid single">
+        <div class="field">
+          <label>笔记标题</label>
+          <input type="text" id="sn-title" placeholder="输入笔记标题" />
+        </div>
+        <div class="field">
+          <label>归类文件夹（可下拉选择已有分类，或直接输入新名称新建分类）</label>
+          <input type="text" id="sn-category" list="note-category-datalist" placeholder="如：专题调研 / 资料整理 / 避坑记录" />
+        </div>
+        <div class="field">
+          <label>个人批注（选填）</label>
+          <input type="text" id="sn-comment" placeholder="记录您的想法、验证结论或补充说明..." />
+        </div>
+        <div class="field" id="sn-content-wrap">
+          <label>笔记正文（支持 Markdown）</label>
+          <textarea id="sn-content" rows="6"></textarea>
+        </div>
+      </div>
+      <div class="modal-foot">
+        <button id="btn-cancel-save-note" class="btn-light">取消</button>
+        <button id="btn-confirm-save-note" class="btn-dark">确认保存</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL B: EXPANDABLE NOTE READER & EDITOR ==================== -->
+  <div id="note-reader-modal" class="modal-mask hidden">
+    <div id="note-reader-dialog" class="reader-dialog">
+      <div class="reader-topbar">
+        <div class="reader-meta-bar">
+          <span id="nr-cat-badge" class="note-tag">分类</span>
+          <span id="nr-origin-badge" class="note-tag subtle hidden">外部导入分享</span>
+          <span id="nr-time" class="muted" style="font-size:12px;"></span>
+        </div>
+        <div class="reader-actions">
+          <button id="btn-nr-to-workbench" class="btn-dark btn-xs" title="带入问答双栏工作台进行深度多轮追问">带入工作台追问 ↗</button>
+          <button id="btn-nr-edit-toggle" class="btn-light btn-xs">编辑 / 改分类</button>
+          <button id="btn-nr-share-json" class="btn-light btn-xs">分享 (.ebnote.json)</button>
+          <button id="btn-nr-export-md" class="btn-light btn-xs">导出 (.md)</button>
+          <button id="btn-nr-fullscreen" class="btn-light btn-xs">全屏展开</button>
+          <button id="btn-nr-delete" class="text-btn" style="color:#e11d48;font-size:12.5px;">删除</button>
+          <button id="btn-nr-close" class="close-x" style="margin-left:6px;">✕</button>
+        </div>
+      </div>
+
+      <div id="nr-view-body" class="reader-scroll-body">
+        <h1 id="nr-title" class="reader-title"></h1>
+        <div id="nr-comment-box" class="reader-comment hidden"></div>
+        <div id="nr-source-bar" class="reader-source-bar hidden"></div>
+        <div id="nr-rendered-md" class="prose reader-prose"></div>
+
+        <!-- Mode A: In-Note Embedded Follow-Up & Extra Live Search -->
+        <div id="nr-followup-sec" class="nr-followup-sec">
+          <div class="nr-followup-head">
+            <strong>基于本篇笔记继续追问 / 额外检索</strong>
+            <span class="muted" style="font-size:12px;">默认直接基于本篇笔记与已关联原帖深挖；勾选「额外联网重搜」可补充新来源</span>
+          </div>
+
+          <div id="nr-followup-turns" class="nr-followup-turns"></div>
+
+          <div id="nr-followup-status" class="status-line hidden" style="margin:8px 0;">
+            <span id="nr-followup-spinner" class="spinner-xs"></span>
+            <span id="nr-followup-msg">正在分析笔记并思考追问...</span>
+            <span id="nr-followup-kw" class="status-kw"></span>
+          </div>
+
+          <div id="nr-followup-actions" class="nr-followup-actions hidden">
+            <button type="button" id="btn-nr-append-note" class="btn-dark btn-xs">追加写入本篇笔记</button>
+            <button type="button" id="btn-nr-save-as-new" class="btn-light btn-xs">另存为新笔记</button>
+            <button type="button" id="btn-nr-clear-followup" class="text-btn" style="font-size:12px;color:#71717a;">清空本次追问</button>
+          </div>
+
+          <div class="followup-box" style="margin-top:10px;">
+            <div id="nr-followup-att-chips" class="att-strip hidden" style="margin-bottom:8px;"></div>
+            <div class="followup-row">
+              <input type="text" id="nr-followup-input" placeholder="针对这篇笔记继续追问，或粘贴新截图进行对比分析..." />
+              <input type="file" id="nr-followup-file-input" multiple class="hidden" />
+              <button type="button" id="btn-nr-followup-attach" class="btn-light btn-xs" title="添加图片/文档附件">+ 附件</button>
+              <label class="inline-chk" title="勾选后将结合本篇笔记背景去外部数据源补充搜索新帖">
+                <input type="checkbox" id="chk-nr-live-collect" />
+                <span>额外联网重搜</span>
+              </label>
+              <div class="popover-anchor">
+                <button type="button" id="btn-nr-source-pop" class="btn-light btn-xs">选源 ▾</button>
+                <div id="nr-source-popover" class="source-popover pop-upward hidden">
+                  <div class="muted" style="font-size:11.5px;padding:4px 8px 6px;">选择额外检索的数据源</div>
+                  <div id="nr-popover-source-list" class="pop-list"></div>
+                </div>
+              </div>
+              <button type="button" id="btn-nr-followup-send" class="btn-dark btn-xs">追问</button>
+            </div>
+          </div>
+        </div>
+
+        <div id="nr-citations-sec" class="reader-citations hidden">
+          <h3 class="reader-subhead">关联的溯源原文记录（点击「原文 ↗」直达原帖）</h3>
+          <div id="nr-citations-list" class="sources-list"></div>
+        </div>
+      </div>
+
+      <div id="nr-edit-body" class="reader-scroll-body hidden">
+        <div class="form-grid">
+          <div class="field">
+            <label>笔记标题</label>
+            <input type="text" id="nr-edit-title" />
+          </div>
+          <div class="field">
+            <label>所属分类（可自由输入新分类）</label>
+            <input type="text" id="nr-edit-category" list="note-category-datalist" />
+          </div>
+          <div class="field">
+            <label>个人批注</label>
+            <input type="text" id="nr-edit-comment" />
+          </div>
+          <div class="field">
+            <label>主来源链接（选填）</label>
+            <input type="text" id="nr-edit-url" />
+          </div>
+          <div class="field span-2">
+            <label>正文内容</label>
+            <textarea id="nr-edit-content" rows="16"></textarea>
+          </div>
+        </div>
+        <div class="modal-foot">
+          <button id="btn-nr-cancel-edit" class="btn-light">取消</button>
+          <button id="btn-nr-save-edit" class="btn-dark">保存修改</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- NotebookLM Sub-Modal -->
+  <div id="nlm-modal" class="modal-mask hidden">
+    <div class="modal-box">
+      <div class="modal-head">
+        <h3>NotebookLM 账号与笔记本设置</h3>
+        <button id="btn-close-nlm-modal" class="close-x">✕</button>
+      </div>
+      <div class="nlm-row">
+        <div>
+          <span style="font-size:13.5px;font-weight:600;">授权状态：</span>
+          <span id="nlm-auth-pill" class="muted">检测中...</span>
+        </div>
+        <button id="btn-trigger-nlm-login" class="btn-light btn-xs">弹出窗口重新授权</button>
+      </div>
+      <p class="muted" style="margin:10px 0 8px;font-size:12.5px;">默认已支持自动跨笔记本检索；也可单独添加特定笔记本：</p>
+      <div id="nlm-notebooks-grid" class="nlm-list"></div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL C: MULTI-MODEL REGISTRY & COLLABORATION ==================== -->
+  <div id="settings-modal" class="modal-mask hidden">
+    <div class="modal-box modal-wide">
+      <div class="modal-head">
+        <h3>多方 AI 模型接入与协同设置</h3>
+        <button id="btn-close-settings" class="close-x">✕</button>
+      </div>
+
+      <!-- Collaborative Mode Banner -->
+      <div class="collab-banner">
+        <div>
+          <strong>API 多模型协同工作模式</strong>
+          <p class="muted" style="font-size:12px;margin-top:2px;">
+            开启后自动按专长分工：上传的图片/视频交由「视觉多模态模型」识图解析，问题重写与深度综合交由「文本主力模型」（若配置多个文本模型将自动交叉参谋）。
+          </p>
+        </div>
+        <label class="inline-chk" style="font-weight:600;color:#18181b;flex-shrink:0;">
+          <input type="checkbox" id="s-collab-mode" />
+          <span>启用协同</span>
+        </label>
+      </div>
+
+      <!-- Saved Models List -->
+      <div class="models-sec-head">
+        <div style="display:flex;align-items:center;gap:8px;">
+          <span id="models-sec-title" style="font-size:13px;font-weight:600;">已接入的模型列表</span>
+          <button type="button" id="btn-toggle-registry-list" class="text-btn hidden" style="font-size:12px;">收起 ▴</button>
+        </div>
+        <button type="button" id="btn-show-add-model" class="btn-light btn-xs">+ 添加新模型接口</button>
+      </div>
+      <div id="models-registry-list" class="models-list"></div>
+
+      <!-- Add / Edit Single Model Sub-Form -->
+      <div id="model-editor-box" class="model-editor hidden">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+          <strong id="model-editor-title" style="font-size:13.5px;">添加模型</strong>
+          <div class="preset-row" style="margin-bottom:0;">
+            <button type="button" class="pill-btn btn-xs" data-preset="deepseek">DeepSeek(文本)</button>
+            <button type="button" class="pill-btn btn-xs" data-preset="gemini">Gemini(视觉+文本)</button>
+            <button type="button" class="pill-btn btn-xs" data-preset="qwen_vl">Qwen-VL(视觉)</button>
+            <button type="button" class="pill-btn btn-xs" data-preset="openai">GPT-4o(全能)</button>
+            <button type="button" class="pill-btn btn-xs" data-preset="ollama">Ollama</button>
+          </div>
+        </div>
+        <input type="hidden" id="me-id" value="" />
+        <div class="form-grid">
+          <div class="field">
+            <label>备注名称</label>
+            <input type="text" id="me-name" placeholder="如：Gemini 识图解析 / DeepSeek 推理" />
+          </div>
+          <div class="field">
+            <label>协议类型</label>
+            <select id="me-provider">
+              <option value="openai_compatible">OpenAI 兼容接口</option>
+              <option value="gemini">Google Gemini 原生接口</option>
+              <option value="ollama">本机 Ollama</option>
+            </select>
+          </div>
+          <div class="field" id="me-baseurl-group">
+            <label>API Base URL</label>
+            <input type="text" id="me-base-url" placeholder="https://api.deepseek.com/v1" />
+          </div>
+          <div class="field" id="me-apikey-group">
+            <label>API Key</label>
+            <div class="pwd-wrap">
+              <input type="password" id="me-api-key" placeholder="sk-... 或 AIza..." />
+              <button type="button" class="pwd-eye-btn" data-toggle-pwd="me-api-key" title="显示/隐藏 API Key" aria-label="显示/隐藏 API Key"></button>
+            </div>
+          </div>
+          <div class="field">
+            <label>模型 ID (Model)</label>
+            <div class="model-id-row">
+              <input type="text" id="me-model" placeholder="deepseek-chat / gemini-2.5-flash" />
+              <button type="button" id="btn-me-fetch-models" class="btn-light btn-xs" style="white-space:nowrap;">拉取模型列表</button>
+            </div>
+          </div>
+          <div class="field">
+            <label>模型能力分工（可多选）</label>
+            <div style="display:flex;gap:12px;padding-top:6px;">
+              <label class="inline-chk"><input type="checkbox" id="me-role-text" checked /><span>文本推理/重写</span></label>
+              <label class="inline-chk"><input type="checkbox" id="me-role-vision" /><span>图片/视频识别</span></label>
+            </div>
+          </div>
+          <div class="field span-2">
+            <label>上下文记忆上限（Tokens，选填）</label>
+            <input type="number" id="me-context-window" min="8000" max="2000000" step="1000" placeholder="留空自动按模型匹配（如 DeepSeek/GPT-4o 128K、Claude 200K、Gemini 1M，超限时自动无感降级）" />
+          </div>
+        </div>
+
+        <!-- Collapsible Upstream Model Picker (Compact Accordion) -->
+        <div id="me-upstream-panel" class="upstream-models-panel hidden">
+          <div id="me-upstream-head" class="upstream-models-head" role="button" tabindex="0">
+            <div class="upstream-head-left">
+              <strong id="me-upstream-summary" style="font-size:12.5px;">上游可用模型（0 个）</strong>
+              <span id="me-upstream-selected-badge" class="note-tag">已选 0 个</span>
+            </div>
+            <div class="upstream-head-right">
+              <button type="button" id="btn-me-reset-single" class="text-btn" style="font-size:11.5px;">仅保留首项</button>
+              <button type="button" id="btn-me-toggle-upstream" class="btn-light btn-xs">收起 ▴</button>
+            </div>
+          </div>
+          <div id="me-upstream-body" class="upstream-models-body">
+            <div class="upstream-filter-row">
+              <input type="search" id="me-upstream-search" placeholder="快速筛选模型（如 gemini / claude / deepseek / gpt）..." />
+              <span class="muted" style="font-size:11.5px;white-space:nowrap;">默认选 1 个 · 勾选多个可协同</span>
+            </div>
+            <div id="me-upstream-list" class="upstream-models-grid"></div>
+          </div>
+        </div>
+
+        <div id="me-test-msg" class="test-note hidden"></div>
+        <div class="card-foot-left">
+          <button type="button" id="btn-me-save" class="btn-dark btn-xs">加入模型列表</button>
+          <button type="button" id="btn-me-test" class="btn-light btn-xs">测试此模型</button>
+          <button type="button" id="btn-me-cancel" class="text-btn">取消</button>
+        </div>
+      </div>
+
+      <div class="modal-foot">
+        <button id="btn-save-settings" class="btn-dark">保存全部设置</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL D: LOCAL VAULT, LOGS & ACCOUNT MANAGER ==================== -->
+  <div id="vault-modal" class="modal-mask hidden">
+    <div class="modal-box modal-wide">
+      <div class="modal-head">
+        <h3>本地加密存档与账号管理</h3>
+        <button id="btn-close-vault" class="close-x">✕</button>
+      </div>
+
+      <div class="vault-status-card">
+        <div>
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+            <strong id="vm-username" style="font-size:14.5px;">未登录</strong>
+            <span id="vm-mode-badge" class="note-tag">浏览器隔离缓存</span>
+          </div>
+          <p id="vm-folder-desc" class="muted" style="font-size:12.5px;margin-top:4px;">
+            建议绑定您电脑上的一个专属文件夹：检索报告 (.md)、我的笔记、运行日志 (.log) 与二次密码加密配置 (.enc.json) 将实时落盘到您的本机目录中。
+          </p>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;flex-shrink:0;">
+          <button type="button" id="btn-vm-reauth" class="btn-dark btn-xs hidden">一键重新授权上次文件夹</button>
+          <button type="button" id="btn-vm-bind-folder" class="btn-dark btn-xs">选择本地存档文件夹</button>
+        </div>
+      </div>
+
+      <div class="vault-actions-row">
+        <button type="button" id="btn-vm-import-legacy" class="btn-light btn-xs">从旧本地库一键迁移数据</button>
+        <button type="button" id="btn-vm-export-backup" class="btn-light btn-xs">导出数据备份 (.json)</button>
+        <button type="button" id="btn-vm-toggle-pwd" class="btn-light btn-xs">修改密码 / 二次密码</button>
+        <button type="button" id="btn-vm-logout" class="text-btn" style="color:#e11d48;margin-left:auto;">退出 / 切换账号</button>
+      </div>
+
+      <!-- Change Password Inline Form -->
+      <div id="vm-pwd-box" class="model-editor hidden" style="margin-top:12px;">
+        <strong style="font-size:13px;display:block;margin-bottom:8px;">修改登录密码或二次密码（修改二次密码会自动重新加密本地配置文件）</strong>
+        <div class="form-grid">
+          <div class="field">
+            <label>当前登录密码</label>
+            <div class="pwd-wrap">
+              <input type="password" id="vp-old-pwd" />
+              <button type="button" class="pwd-eye-btn" data-toggle-pwd="vp-old-pwd" title="显示/隐藏密码" aria-label="显示/隐藏密码"></button>
+            </div>
+          </div>
+          <div class="field">
+            <label>当前二次密码</label>
+            <div class="pwd-wrap">
+              <input type="password" id="vp-old-sec" />
+              <button type="button" class="pwd-eye-btn" data-toggle-pwd="vp-old-sec" title="显示/隐藏密码" aria-label="显示/隐藏密码"></button>
+            </div>
+          </div>
+          <div class="field">
+            <label>新登录密码（不改留空）</label>
+            <div class="pwd-wrap">
+              <input type="password" id="vp-new-pwd" placeholder="≥ 6 位" />
+              <button type="button" class="pwd-eye-btn" data-toggle-pwd="vp-new-pwd" title="显示/隐藏密码" aria-label="显示/隐藏密码"></button>
+            </div>
+          </div>
+          <div class="field">
+            <label>新二次密码（不改留空）</label>
+            <div class="pwd-wrap">
+              <input type="password" id="vp-new-sec" placeholder="≥ 6 位，须与登录密码不同" />
+              <button type="button" class="pwd-eye-btn" data-toggle-pwd="vp-new-sec" title="显示/隐藏密码" aria-label="显示/隐藏密码"></button>
+            </div>
+          </div>
+        </div>
+        <div class="card-foot-left">
+          <button type="button" id="btn-vp-save" class="btn-dark btn-xs">确认修改</button>
+          <button type="button" id="btn-vp-cancel" class="text-btn">取消</button>
+        </div>
+      </div>
+
+      <!-- Today's Run Log Viewer -->
+      <div style="margin-top:14px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+          <strong id="vm-log-filename" style="font-size:13px;">运行日志 (logs/run_today.log)</strong>
+          <button type="button" id="btn-vm-refresh-log" class="text-btn">刷新日志</button>
+        </div>
+        <pre id="vm-log-viewer" class="vault-log-pre">正在读取今日运行日志...</pre>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL E: MANUAL COOKIE PASTE FALLBACK ==================== -->
+  <div id="cookie-paste-modal" class="modal-mask hidden">
+    <div class="modal-box">
+      <div class="modal-head">
+        <h3 id="cp-modal-title">手动导入个人平台 Cookie</h3>
+        <button id="btn-close-cookie-modal" class="close-x">✕</button>
+      </div>
+      <p class="muted" style="font-size:12.5px;margin-bottom:10px;">
+        若暂未安装浏览器伴侣扩展，也可在对应网站按 F12 → Network 复制请求头中的 <code>Cookie</code> 字符串粘贴至此。Cookie 将用您的二次密码 AES-256 加密保存在您自己的本地文件夹（<code>auth_sessions.enc.json</code>），绝不存入服务器数据库。
+      </p>
+      <input type="hidden" id="cp-platform-key" value="" />
+      <div class="field">
+        <label>Cookie 字符串（如 a=1; b=2）</label>
+        <textarea id="cp-cookie-input" rows="5" placeholder="粘贴您的个人 Cookie 字符串..."></textarea>
+      </div>
+      <div class="modal-foot">
+        <button type="button" id="btn-cp-clear" class="text-btn" style="color:#e11d48;margin-right:auto;">清除已存登录态</button>
+        <button type="button" id="btn-cp-cancel" class="btn-light">取消</button>
+        <button type="button" id="btn-cp-save" class="btn-dark">加密保存至本地</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="/static/vault.js?v=5.18"></script>
+  <script src="/static/companion_bridge.js?v=5.18"></script>
+  <script src="/static/app.js?v=5.18"></script>
+</body>
+</html>
