@@ -6,13 +6,29 @@
 
 *添加任何来源，搜索任何信息。只要你添加了来源，就可以尽情检索你来源里面需要的信息。*
 
+[![Live Demo](https://img.shields.io/badge/在线使用-we--can--find.gaomuxipian.com-111827?style=flat-square&logo=cloudflare&logoColor=white)](https://we-can-find.gaomuxipian.com)
 ![Version](https://img.shields.io/badge/version-v1.0.0-0f172a?style=flat-square)
 ![Architecture](https://img.shields.io/badge/architecture-Local--First%20%2B%20AES--256--GCM-10b981?style=flat-square)
 ![Runtime](https://img.shields.io/badge/edge-Cloudflare%20Workers%20%2B%20D1-f38020?style=flat-square)
 ![Companion](https://img.shields.io/badge/extension-Manifest%20V3%20v2.1.3-3b82f6?style=flat-square)
 ![Local](https://img.shields.io/badge/local-Python%20FastAPI-3776ab?style=flat-square)
 
+**立即在线访问：[https://we-can-find.gaomuxipian.com](https://we-can-find.gaomuxipian.com)**
+
 </div>
+
+---
+
+## 在线直接使用（零部署开箱即用）
+
+无需自己搭建服务器，打开在线版即可直接注册个人账号使用：
+
+- **在线地址**：[https://we-can-find.gaomuxipian.com](https://we-can-find.gaomuxipian.com)
+- **数据完全归属个人（Local-First）**：即使使用在线托管版本，服务端也**仅存储**你的账号名与密码哈希；你的 AI API Key、站点登录态（Cookie）、检索历史、已存原帖与个人笔记均经 `AES-256-GCM` 加密后**直接保存在你自己电脑的本地文件夹中**，零云端密钥持久化、绝不与他人共用数据。
+- **在线版伴侣扩展安装**：登录在线版后，进入顶部「**数据源**」页点击「**下载伴侣扩展 (.zip)**」，解压并在 Chrome / Edge 的 `chrome://extensions/` 中加载已解压扩展即可（该下载包已自动绑定在线域名，支持一键登录任意来源与后台静默助采）。
+- **推荐使用浏览器**：桌面端 Chrome / Edge（支持 File System Access API 本地加密文件夹读写）。
+
+> 如需完全自主托管到你自己的 Cloudflare 账号或本地电脑，请参见下方 [快速部署指南](#快速部署指南)。
 
 ---
 
