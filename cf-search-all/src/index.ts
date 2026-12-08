@@ -13,6 +13,8 @@ import {
   fetchUpstreamModels,
   filterAndRankThreads,
   invokeModelOnce,
+  locateConversationTurns,
+  normalizeLocateScope,
   normalizeStatelessSettings,
   resolveRoleModels,
   streamBatterySynthesis,
@@ -39,6 +41,8 @@ import type {
   QueryPlan,
   SourceReceipt,
 } from "./types";
+
+const WEB_APP_VERSION = "5.36";
 
 const SEC_HEADERS: Record<string, string> = {
   "X-Content-Type-Options": "nosniff",
@@ -431,10 +435,17 @@ function handleAskStream(req: Request, ctx: ExecutionContext): Response {
       }
 
       // Stage 4: Stream 4-Section Authoritative Synthesis (micro-batch deltas to cut Worker CPU by 15x!)
-      await sendEvent({ type: "status", message: `正在综合 ${allCitations.length} 条溯源记录撰写解答...` });
+      await sendEvent({
+        type: "status",
+        message: isFollowup
+          ? `正在承接上文并综合 ${allCitations.length} 条溯源记录深度解答追问...`
+          : `正在综合 ${allCitations.length} 条溯源记录撰写解答...`,
+      });
       const answerParts: string[] = [];
       let pendingDelta = "";
       let lastFlushAt = Date.now();
+      let wasTruncated = false;
+      let truncateReason = "";
       const flushDelta = async () => {
         if (!pendingDelta) return;
         const toSend = pendingDelta;
@@ -452,6 +463,10 @@ function handleAskStream(req: Request, ctx: ExecutionContext): Response {
           await flushDelta();
           await sendEvent({ type: "status", message: msg });
         },
+        onTruncated: (info) => {
+          wasTruncated = true;
+          truncateReason = info.reason || "truncated";
+        },
       })) {
         if (streamClosed) break;
         answerParts.push(delta);
@@ -466,8 +481,11 @@ function handleAskStream(req: Request, ctx: ExecutionContext): Response {
       console.log(
         JSON.stringify({
           event: "ask_stream_done",
+          is_followup: isFollowup,
           citations: allCitations.length,
           duration_sec: durationSec,
+          truncated: wasTruncated,
+          truncate_reason: truncateReason || undefined,
           sources: sourceReceiptsFinal.map((r) => ({ name: r.forum_name, count: r.count })),
         })
       );
@@ -485,6 +503,8 @@ function handleAskStream(req: Request, ctx: ExecutionContext): Response {
         newly_collected_threads: newlyCollected,
         citations_count: allCitations.length,
         source_receipts: sourceReceiptsFinal,
+        truncated: wasTruncated,
+        truncate_reason: truncateReason,
       });
     } catch (err) {
       await sendEvent({
@@ -653,6 +673,26 @@ export default {
       return jsonResp({ ok: true, plan });
     }
 
+    // 5b. Stateless AI Semantic Turn Locator for Follow-Up Directory (requires logged-in JWT)
+    if (path === "/api/locate-turn" && request.method === "POST") {
+      const user = await extractBearerUser(env, request);
+      if (!user) return errResp("请先登录后再使用 AI 追问定位", 401);
+      const b = await parseJsonBody<{
+        query?: string;
+        turns?: Array<{ index: number; question: string; headings?: string[]; excerpt?: string }>;
+        scope?: string;
+        user_settings?: unknown;
+      }>(request);
+      const q = String(b.query || "").trim();
+      const turns = Array.isArray(b.turns) ? b.turns : [];
+      const scope = normalizeLocateScope(b.scope);
+      if (!q) return errResp("请输入要定位的描述或关键词", 400);
+      if (!turns.length) return jsonResp({ ok: true, mode: "local_fallback", matches: [] });
+      const settings = normalizeStatelessSettings(b.user_settings);
+      const result = await locateConversationTurns(q, turns, settings, scope);
+      return jsonResp({ ok: true, ...result });
+    }
+
     // 6. Zero-Disk Cloud Attachment Reader (Images -> inline base64, Text/CSV/MD/JSON -> inline text)
     if (path === "/api/upload" && request.method === "POST") {
       const user = await extractBearerUser(env, request);
@@ -739,16 +779,33 @@ export default {
       return handleAskStream(request, ctx);
     }
 
-    // 9. Health check
+    // 9. Health check (also exposes live frontend version for mobile/App update detection)
     if (path === "/api/health") {
-      return jsonResp({ ok: true, service: "we-can-find", runtime: "cloudflare-workers" });
+      return new Response(
+        JSON.stringify({
+          ok: true,
+          service: "we-can-find",
+          runtime: "cloudflare-workers",
+          web_version: WEB_APP_VERSION,
+        }),
+        {
+          status: 200,
+          headers: {
+            "Content-Type": "application/json; charset=utf-8",
+            "Cache-Control": "no-cache, no-store, must-revalidate",
+            Pragma: "no-cache",
+            ...CORS_HEADERS,
+          },
+        }
+      );
     }
 
-    // 10. Static Frontend Assets Fallback (force fresh index.html so normal F5 always gets latest JS/CSS!)
+    // 10. Static Frontend Assets Fallback (force fresh index.html so normal F5 / WebView always gets latest JS/CSS!)
     const assetResp = await env.ASSETS.fetch(request);
     if (path === "/" || path === "/index.html") {
       const freshHdrs = new Headers(assetResp.headers);
-      freshHdrs.set("Cache-Control", "no-cache, must-revalidate");
+      freshHdrs.set("Cache-Control", "no-cache, no-store, must-revalidate");
+      freshHdrs.set("Pragma", "no-cache");
       for (const [k, v] of Object.entries(SEC_HEADERS)) freshHdrs.set(k, v);
       return new Response(assetResp.body, { status: assetResp.status, headers: freshHdrs });
     }

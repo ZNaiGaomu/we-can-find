@@ -44,6 +44,7 @@ export function stripHtmlToText(html: string): string {
     .replace(/<blockquote[\s\S]*?<\/blockquote>/gi, " ")
     .replace(/<br\s*\/?>/gi, "\n")
     .replace(/<\/(p|div|li|tr|h[1-6])>/gi, "\n")
+    .replace(/<\/?(?:em|strong|b|i|mark|font)\b[^>]*>/gi, "")
     .replace(/<[^>]+>/g, " ");
   return cleanText(decodeHtmlEntities(cleaned));
 }

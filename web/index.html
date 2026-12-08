@@ -2,12 +2,21 @@
 <html lang="zh-CN">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="wcf-web-version" content="5.36" />
   <title>we-can-find · 添加任何来源，搜索任何信息</title>
-  <link rel="stylesheet" href="/static/style.css?v=5.18" />
+  <link rel="icon" href="/static/favicon.ico?v=5.36" sizes="any" />
+  <link rel="icon" type="image/png" sizes="32x32" href="/static/favicon-32.png?v=5.36" />
+  <link rel="icon" type="image/png" sizes="192x192" href="/static/icon-192.png?v=5.36" />
+  <link rel="apple-touch-icon" sizes="180x180" href="/static/apple-touch-icon.png?v=5.36" />
+  <link rel="stylesheet" href="/static/style.css?v=5.36" />
 </head>
 <body>
   <div id="toast-container" class="toast-container"></div>
+  <div id="pdf-progress-pill" class="pdf-progress-pill hidden" role="status" aria-live="polite">
+    <span class="spinner-xs pdf-prog-sp"></span>
+    <span id="pdf-progress-text">正在生成 PDF...</span>
+  </div>
 
   <!-- ==================== AUTH GATE MODAL (OPEN REGISTRATION & DUAL PASSWORD) ==================== -->
   <div id="auth-gate-modal" class="auth-gate hidden">
@@ -16,6 +25,11 @@
         <span class="brand-mark"></span>
         <span>we-can-find</span>
         <span class="auth-pill">Local-First 多用户版</span>
+        <button type="button" id="btn-auth-mobile-refresh" class="mob-auth-refresh-btn mob-only-refresh" title="清理缓存并刷新应用至最新版本">
+          <span class="mob-refresh-ico" aria-hidden="true">↻</span>
+          <span>刷新</span>
+          <span class="mob-refresh-dot hidden" aria-hidden="true"></span>
+        </button>
       </div>
       <p class="auth-sub">添加任何来源，搜索任何信息。只要你添加了来源，就可以尽情的去检索你来源里面需要的信息。服务器仅保存密码哈希，您的 AI 接口密钥、来源登录态、检索历史、笔记与运行日志全部加密存档在您自己电脑的本地文件夹中。</p>
 
@@ -95,6 +109,7 @@
         </div>
         <div id="auth-unlock-err" class="auth-err hidden"></div>
         <button type="submit" id="btn-auth-unlock-submit" class="btn-dark auth-submit">验证并解锁</button>
+        <button type="button" id="btn-auth-bio-unlock" class="btn-light auth-submit hidden" style="margin-top:6px;">使用指纹 / 人脸快捷解锁</button>
         <button type="button" id="btn-auth-switch-account" class="text-btn" style="margin-top:4px;text-align:center;">切换或退出当前账号</button>
       </form>
     </div>
@@ -126,9 +141,13 @@
       </nav>
 
       <div class="top-actions">
+        <button type="button" id="btn-mobile-refresh" class="icon-btn mob-refresh-btn mob-only-refresh" title="刷新应用状态并同步最新版本" aria-label="刷新应用">
+          <span class="mob-refresh-ico" aria-hidden="true">↻</span>
+          <span class="mob-refresh-dot hidden" aria-hidden="true"></span>
+        </button>
         <label class="collab-top-switch" title="开启后自动将图片/视频分配给视觉模型，推理与重写分配给文本强模型协同完成">
           <input type="checkbox" id="chk-top-collab" />
-          <span>多模型协同</span>
+          <span><span class="mob-hide">多模型</span>协同</span>
         </label>
         <button id="btn-toggle-history" class="icon-btn">历史</button>
         <button id="btn-open-settings" class="icon-btn">
@@ -149,6 +168,22 @@
     <button id="btn-finish-login" class="btn-dark btn-xs">完成并保存</button>
   </div>
 
+  <!-- Background Active Search Task Banner (Always reachable from any tab / history / note!) -->
+  <div id="active-task-banner" class="active-task-bar hidden" role="status" aria-live="polite">
+    <div class="atb-inner">
+      <div class="atb-left">
+        <span id="atb-spinner" class="spinner-xs"></span>
+        <span id="atb-done-icon" class="atb-done-icon hidden">✓</span>
+        <span id="atb-text" class="atb-text">后台检索进行中...</span>
+      </div>
+      <div class="atb-actions">
+        <button type="button" id="btn-atb-return" class="btn-dark btn-xs">返回查看</button>
+        <button type="button" id="btn-atb-stop" class="btn-danger-soft btn-xs">停止</button>
+        <button type="button" id="btn-atb-dismiss" class="close-x hidden" title="关闭提示">✕</button>
+      </div>
+    </div>
+  </div>
+
   <!-- History Drawer (Searchable & Batch Managed) -->
   <div id="history-drawer" class="drawer-mask hidden">
     <aside class="drawer-panel">
@@ -160,7 +195,7 @@
         <button id="btn-close-history" class="close-x">✕</button>
       </div>
       <div class="hist-controls">
-        <input type="search" id="hist-search-input" class="hist-search-input" placeholder="搜索历史问题、正文、关键词或来源..." />
+        <input type="search" id="hist-search-input" class="hist-search-input" enterkeyhint="search" placeholder="搜索历史问题、正文、关键词或来源..." />
         <div class="hist-filter-row">
           <div class="hist-filter-pills">
             <button type="button" id="btn-hist-filter-all" class="pill-btn btn-xs active">全部</button>
@@ -176,8 +211,9 @@
             <input type="checkbox" id="chk-hist-select-all" />
             <span id="hist-select-summary">全选当前</span>
           </label>
-          <div style="display:flex;gap:6px;align-items:center;">
+          <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
             <button type="button" id="btn-hist-batch-export" class="btn-light btn-xs">导出 (.md)</button>
+            <button type="button" id="btn-hist-batch-export-pdf" class="btn-light btn-xs" title="将选中或当前历史导出为高清排版 PDF">导出 PDF</button>
             <button type="button" id="btn-hist-batch-delete" class="btn-danger-soft btn-xs" disabled>删除</button>
           </div>
         </div>
@@ -249,12 +285,37 @@
       <div id="stream-status-bar" class="status-line hidden">
         <span id="telemetry-spinner" class="spinner-xs"></span>
         <span id="telemetry-msg">准备检索...</span>
+        <button type="button" id="btn-stream-stop" class="btn-danger-soft btn-xs hidden" style="padding:2px 9px;font-size:11px;border-radius:99px;">停止生成</button>
         <span id="telemetry-kw" class="status-kw"></span>
       </div>
 
-      <!-- Clean Two-Column Reading Split (Multi-turn Stacked Conversation on Left!) -->
+      <!-- Mobile Segmented Reading Switch (Answer vs Sources, preserves independent scroll positions) -->
+      <div id="mobile-reading-tabs" class="mobile-reading-tabs hidden" role="tablist" aria-label="视图切换">
+        <button type="button" id="btn-mob-tab-answer" class="mob-seg-btn active" role="tab" aria-selected="true">综合解答</button>
+        <button type="button" id="btn-mob-tab-sources" class="mob-seg-btn" role="tab" aria-selected="false">原帖与评论 <span id="mob-sources-badge" class="mob-seg-cnt">0</span></button>
+      </div>
+
+      <!-- Clean Two-Column Reading Split (Independent Dual-Pane Scroll + Resizable/Collapsible Sources!) -->
       <div id="qa-result-grid" class="reading-layout hidden">
-        <article class="answer-pane">
+        <article id="answer-pane" class="answer-pane">
+          <!-- Sticky Top-Level Reading Navigation & Progress Strip (Desktop + Mobile) -->
+          <div id="qa-reading-nav" class="qa-reading-nav hidden">
+            <div class="qa-reading-nav-inner">
+              <button type="button" id="btn-qa-nav-loc" class="qa-nav-loc-btn" title="点击打开完整两级目录与 AI 定位">
+                <span class="qa-nav-dot" aria-hidden="true"></span>
+                <span id="qa-nav-loc-text" class="qa-nav-loc-text">主回答</span>
+              </button>
+              <div class="qa-nav-actions">
+                <button type="button" id="btn-qa-nav-toc" class="qa-nav-chip" title="打开目录与搜索定位">📑 目录</button>
+                <button type="button" id="btn-qa-nav-followup" class="qa-nav-chip" title="直达底部继续追问">💬 追问</button>
+                <button type="button" id="btn-qa-nav-top" class="qa-nav-chip" title="回到顶部">⬆</button>
+              </div>
+            </div>
+            <div class="qa-reading-progress-track" aria-hidden="true">
+              <div id="qa-reading-progress-fill" class="qa-reading-progress-fill"></div>
+            </div>
+          </div>
+
           <!-- Linked Note Context Banner (Mode B / Mode C) -->
           <div id="qa-note-context-bar" class="note-ctx-bar hidden">
             <span id="qa-note-context-label">正在基于笔记继续追问</span>
@@ -271,6 +332,7 @@
             <button id="btn-update-linked-note" class="text-btn hidden" style="font-weight:600;color:var(--ink);">同步更新回原笔记</button>
             <button id="btn-save-report-note" class="text-btn">存入我的笔记</button>
             <button id="btn-export-md" class="text-btn">导出完整对话 (.md)</button>
+            <button id="btn-export-pdf" class="text-btn" title="将当前完整报告与追问排版图片化导出为 A4 PDF">导出 PDF (.pdf)</button>
           </div>
 
           <!-- Persistent Follow-up Composer -->
@@ -296,15 +358,39 @@
           </div>
         </article>
 
-        <aside class="sources-pane">
-          <div class="sources-head">
-            <span>各源检索原帖与评论记录</span>
-            <span id="res-floors-count" class="sources-count">0 篇</span>
+        <div id="split-resizer" class="split-resizer" title="左右拖动调整正文与原帖区宽度（双击复位）" aria-hidden="true"></div>
+
+        <aside id="sources-pane" class="sources-pane" data-sheet-state="closed">
+          <div id="sources-sheet-handle" class="sheet-drag-bar" title="点击切换半屏 / 全屏 / 收起">
+            <span class="sheet-pill"></span>
           </div>
-          <div id="source-receipts-bar" class="receipts-bar hidden"></div>
+          <div class="sources-sticky-top">
+            <div class="sources-head">
+              <span>各源检索原帖与评论记录</span>
+              <div class="sources-head-actions">
+                <span id="res-floors-count" class="sources-count">0 篇</span>
+                <button type="button" id="btn-sheet-half" class="pane-icon-btn mob-only" title="半屏对照">半屏</button>
+                <button type="button" id="btn-sheet-full" class="pane-icon-btn mob-only" title="全屏展开">全屏</button>
+                <button type="button" id="btn-sheet-close" class="pane-icon-btn mob-only" title="收起原帖">收起</button>
+                <button type="button" id="btn-sources-collapse" class="pane-icon-btn desk-only" title="收起右侧原帖区（双击分隔条可复位宽度）">收起 ›</button>
+              </div>
+            </div>
+            <div id="sources-search-row" class="sources-search-row hidden">
+              <input type="search" id="sources-search-input" enterkeyhint="search" placeholder="搜原帖、评论、@作者、#编号或模糊描述..." />
+              <button type="button" id="btn-sources-ai-search" class="btn-dark btn-xs sources-ai-btn" title="让 AI 按语义从当前原帖与评论中精准定位">✨ AI 找</button>
+            </div>
+            <div id="sources-ai-banner" class="toc-ai-status sources-ai-banner hidden"></div>
+            <div id="source-receipts-bar" class="receipts-bar hidden"></div>
+          </div>
           <div id="res-floors-list" class="sources-list"></div>
         </aside>
       </div>
+
+      <!-- Floating Reopen Pill (Desktop when collapsed / Mobile when browsing answer) -->
+      <button type="button" id="btn-sources-reopen" class="sources-reopen-fab hidden" title="展开原帖与评论区">
+        <span id="btn-sources-reopen-label">‹ 原帖 0 篇</span>
+      </button>
+      <div id="sources-sheet-backdrop" class="sheet-backdrop hidden"></div>
     </section>
 
     <!-- ==================== VIEW 2: SAVED THREADS ==================== -->
@@ -312,48 +398,78 @@
       <div class="section-bar">
         <div>
           <h2>已收录原帖与评论</h2>
-          <p class="muted">本地持久保存的各平台原帖正文及评论楼层（点击原文自动保持已登录全屏窗口打开）</p>
+          <p class="muted">本地持久保存的各平台原帖正文及评论楼层（支持多词检索、AI 定位、一键去重与带入工作台追问）</p>
+        </div>
+        <div class="bar-btns">
+          <button type="button" id="btn-toggle-url-collect" class="btn-light">+ 粘贴链接入库</button>
+          <button type="button" id="btn-lib-dedup" class="btn-light" title="按规范化网址与标题智能合并重复原帖，优先保留已收藏与楼层最全记录">一键去重</button>
         </div>
       </div>
 
-      <div class="inline-form-bar">
+      <div id="lib-url-collect-box" class="inline-form-bar hidden">
         <input type="url" id="direct-url-input" placeholder="粘贴任意单帖完整链接 https://... 直接提取正文与楼层入库" />
         <input type="text" id="direct-forum-name" class="input-sm" placeholder="来源名称（选填）" />
         <button id="btn-collect-url" class="btn-dark">提取入库</button>
       </div>
 
-      <div class="filter-row">
-        <input type="search" id="library-search-input" placeholder="搜索已存标题、正文或评论关键词..." />
-        <label class="inline-chk">
-          <input type="checkbox" id="chk-starred-only" />
-          <span>仅看星标</span>
-        </label>
-      </div>
-
-      <!-- Source Filter Pills -->
-      <div class="tab-pills" id="library-source-pills" style="margin-bottom:10px;"></div>
-
-      <!-- Compact Batch Management Bar -->
-      <div id="library-batch-bar" class="batch-bar hidden">
-        <div class="batch-bar-left">
-          <label class="inline-chk" style="font-weight:600;color:var(--ink);">
-            <input type="checkbox" id="chk-lib-select-all" />
-            <span id="lib-select-summary">全选当前</span>
-          </label>
-          <button type="button" id="btn-lib-invert-sel" class="text-btn" style="font-size:12px;">反选</button>
-          <button type="button" id="btn-lib-clear-sel" class="text-btn hidden" style="font-size:12px;">取消选择</button>
-        </div>
-        <div class="batch-bar-actions">
-          <button type="button" id="btn-lib-batch-star" class="btn-light btn-xs" disabled>★ 批量收藏</button>
-          <button type="button" id="btn-lib-batch-unstar" class="btn-light btn-xs" disabled>☆ 取消收藏</button>
-          <button type="button" id="btn-lib-batch-to-note" class="btn-light btn-xs" disabled>合并存入笔记</button>
-          <button type="button" id="btn-lib-batch-export" class="btn-light btn-xs">导出 (.md)</button>
-          <button type="button" id="btn-lib-batch-delete" class="btn-danger-soft btn-xs" disabled>批量删除</button>
-          <button type="button" id="btn-lib-clear-unstarred" class="text-btn" style="font-size:12px;color:#e11d48;" title="一键清理所有未加星标的临时原帖，保留已收藏内容">清理未收藏</button>
+      <div id="lib-sticky-sentinel" class="sticky-sentinel" aria-hidden="true"></div>
+      <div id="lib-sticky-bar" class="list-sticky-bar">
+        <div class="filter-row lib-search-bar">
+          <input type="search" id="library-search-input" enterkeyhint="search" placeholder="多词搜索标题、正文、评论、@作者或输入模糊描述..." />
+          <button type="button" id="btn-lib-ai-search" class="btn-dark btn-xs lib-ai-btn" title="根据模糊印象让 AI 从已存原帖中精准定位">✨ AI 找原帖</button>
+          <button type="button" id="btn-lib-mob-filters" class="btn-light btn-xs sticky-mob-filter-btn" aria-expanded="false" title="展开或收起筛选与批量工具">筛选 ▾</button>
+          <button type="button" id="btn-lib-scroll-top" class="btn-light btn-xs sticky-top-btn" title="回到顶部">⬆</button>
         </div>
       </div>
+      <div id="lib-sticky-extra-slot" class="list-sticky-extra-slot">
+        <div id="lib-sticky-extra" class="list-sticky-extra">
+          <div class="lib-filter-subrow">
+            <label class="inline-chk">
+              <input type="checkbox" id="chk-starred-only" />
+              <span>仅看星标</span>
+            </label>
+            <select id="lib-sort-select" class="lib-sort-select" aria-label="排序方式">
+              <option value="newest">按最新收录</option>
+              <option value="starred">收藏优先</option>
+              <option value="replies">楼层/评论最多</option>
+              <option value="oldest">按最早收录</option>
+            </select>
+            <span id="lib-stats-summary" class="muted" style="font-size:12px;margin-left:auto;"></span>
+          </div>
+          <div id="lib-ai-banner" class="toc-ai-status hidden" style="margin:0 0 10px;"></div>
+
+          <!-- Source Filter Pills -->
+          <div class="tab-pills" id="library-source-pills" style="margin-bottom:10px;"></div>
+
+          <!-- Compact Batch Management Bar -->
+          <div id="library-batch-bar" class="batch-bar hidden">
+            <div class="batch-bar-left">
+              <label class="inline-chk" style="font-weight:600;color:var(--ink);">
+                <input type="checkbox" id="chk-lib-select-all" />
+                <span id="lib-select-summary">全选当前</span>
+              </label>
+              <button type="button" id="btn-lib-invert-sel" class="text-btn" style="font-size:12px;">反选</button>
+              <button type="button" id="btn-lib-clear-sel" class="text-btn hidden" style="font-size:12px;">取消选择</button>
+            </div>
+            <div class="batch-bar-actions">
+              <button type="button" id="btn-lib-batch-to-qa" class="btn-dark btn-xs" disabled title="将勾选的原帖直接作为溯源依据带入工作台让 AI 综合分析或追问">带入工作台追问 ↗</button>
+              <button type="button" id="btn-lib-batch-star" class="btn-light btn-xs" disabled>★ 批量收藏</button>
+              <button type="button" id="btn-lib-batch-unstar" class="btn-light btn-xs" disabled>☆ 取消收藏</button>
+              <button type="button" id="btn-lib-batch-to-note" class="btn-light btn-xs" disabled>合并存入笔记</button>
+              <button type="button" id="btn-lib-batch-export" class="btn-light btn-xs">导出 (.md)</button>
+              <button type="button" id="btn-lib-batch-export-pdf" class="btn-light btn-xs" title="将选中或当前列表原帖导出为排版 PDF">导出 PDF</button>
+              <button type="button" id="btn-lib-batch-delete" class="btn-danger-soft btn-xs" disabled>批量删除</button>
+              <button type="button" id="btn-lib-clear-unstarred" class="text-btn" style="font-size:12px;color:#e11d48;" title="一键清理所有未加星标的临时原帖，保留已收藏内容">清理未收藏</button>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div id="lib-extra-sentinel" class="sticky-sentinel" aria-hidden="true"></div>
 
       <div id="library-list" class="stack-list"></div>
+      <div id="lib-load-more-wrap" class="lib-load-more-wrap hidden">
+        <button type="button" id="btn-lib-load-more" class="btn-light">加载更多原帖</button>
+      </div>
     </section>
 
     <!-- ==================== VIEW 3: LAB NOTES ==================== -->
@@ -368,31 +484,44 @@
           <button id="btn-import-notes" class="btn-light">导入分享笔记</button>
           <button id="btn-share-current-notes" class="btn-light">导出分享包 (.ebnote.json)</button>
           <button id="btn-export-all-notes" class="btn-light">导出文档 (.md)</button>
+          <button id="btn-export-all-notes-pdf" class="btn-light" title="将当前显示或选中的笔记排版导出为高清 PDF">导出 PDF (.pdf)</button>
           <button id="btn-show-new-note" class="btn-dark">+ 新建笔记</button>
         </div>
       </div>
 
-      <div class="filter-row">
-        <input type="search" id="notes-search-input" placeholder="搜索笔记标题、正文、批注或分类..." />
-      </div>
-
-      <div class="tab-pills" id="note-cat-pills"></div>
-
-      <!-- Mode C: Multi-Note Selection & Joint Follow-Up Batch Bar -->
-      <div id="notes-batch-bar" class="batch-bar hidden" style="margin-top:8px;">
-        <div class="batch-bar-left">
-          <label class="inline-chk" style="font-weight:600;color:var(--ink);">
-            <input type="checkbox" id="chk-notes-select-all" />
-            <span id="notes-select-summary">全选当前</span>
-          </label>
-          <button type="button" id="btn-notes-clear-sel" class="text-btn hidden" style="font-size:12px;">取消选择</button>
-        </div>
-        <div class="batch-bar-actions">
-          <button type="button" id="btn-notes-joint-followup" class="btn-dark btn-xs" disabled>基于选中笔记联合追问 ↗</button>
-          <button type="button" id="btn-notes-batch-share" class="btn-light btn-xs" disabled>导出分享包</button>
-          <button type="button" id="btn-notes-batch-delete" class="btn-danger-soft btn-xs" disabled>批量删除</button>
+      <div id="notes-sticky-sentinel" class="sticky-sentinel" aria-hidden="true"></div>
+      <div id="notes-sticky-bar" class="list-sticky-bar">
+        <div class="filter-row notes-search-bar">
+          <input type="search" id="notes-search-input" enterkeyhint="search" placeholder="搜索笔记标题、正文、批注、分类或输入模糊描述..." />
+          <button type="button" id="btn-notes-ai-search" class="btn-dark btn-xs notes-ai-btn" title="根据模糊描述让 AI 定位最相关的笔记">✨ AI 找笔记</button>
+          <button type="button" id="btn-notes-mob-filters" class="btn-light btn-xs sticky-mob-filter-btn" aria-expanded="false" title="展开或收起分类与批量工具">筛选 ▾</button>
+          <button type="button" id="btn-notes-scroll-top" class="btn-light btn-xs sticky-top-btn" title="回到顶部">⬆</button>
         </div>
       </div>
+      <div id="notes-sticky-extra-slot" class="list-sticky-extra-slot">
+        <div id="notes-sticky-extra" class="list-sticky-extra">
+          <div id="notes-ai-banner" class="toc-ai-status hidden" style="margin:0 0 10px;"></div>
+
+          <div class="tab-pills" id="note-cat-pills"></div>
+
+          <!-- Mode C: Multi-Note Selection & Joint Follow-Up Batch Bar -->
+          <div id="notes-batch-bar" class="batch-bar hidden" style="margin-top:8px;">
+            <div class="batch-bar-left">
+              <label class="inline-chk" style="font-weight:600;color:var(--ink);">
+                <input type="checkbox" id="chk-notes-select-all" />
+                <span id="notes-select-summary">全选当前</span>
+              </label>
+              <button type="button" id="btn-notes-clear-sel" class="text-btn hidden" style="font-size:12px;">取消选择</button>
+            </div>
+            <div class="batch-bar-actions">
+              <button type="button" id="btn-notes-joint-followup" class="btn-dark btn-xs" disabled>基于选中笔记联合追问 ↗</button>
+              <button type="button" id="btn-notes-batch-share" class="btn-light btn-xs" disabled>导出分享包</button>
+              <button type="button" id="btn-notes-batch-delete" class="btn-danger-soft btn-xs" disabled>批量删除</button>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div id="notes-extra-sentinel" class="sticky-sentinel" aria-hidden="true"></div>
 
       <div id="notes-list" class="notes-cards-grid"></div>
     </section>
@@ -500,7 +629,7 @@
   <datalist id="note-category-datalist"></datalist>
 
   <!-- ==================== MODAL A: QUICK SAVE NOTE ==================== -->
-  <div id="save-note-modal" class="modal-mask hidden">
+  <div id="save-note-modal" class="modal-mask hidden" style="z-index:130;">
     <div class="modal-box">
       <div class="modal-head">
         <h3 id="save-note-modal-title">存入我的笔记</h3>
@@ -537,22 +666,48 @@
       <div class="reader-topbar">
         <div class="reader-meta-bar">
           <span id="nr-cat-badge" class="note-tag">分类</span>
-          <span id="nr-origin-badge" class="note-tag subtle hidden">外部导入分享</span>
-          <span id="nr-time" class="muted" style="font-size:12px;"></span>
+          <span id="nr-origin-badge" class="note-tag subtle hidden">外部导入</span>
+          <span id="nr-time" class="reader-time-txt"></span>
         </div>
         <div class="reader-actions">
-          <button id="btn-nr-to-workbench" class="btn-dark btn-xs" title="带入问答双栏工作台进行深度多轮追问">带入工作台追问 ↗</button>
-          <button id="btn-nr-edit-toggle" class="btn-light btn-xs">编辑 / 改分类</button>
-          <button id="btn-nr-share-json" class="btn-light btn-xs">分享 (.ebnote.json)</button>
-          <button id="btn-nr-export-md" class="btn-light btn-xs">导出 (.md)</button>
-          <button id="btn-nr-fullscreen" class="btn-light btn-xs">全屏展开</button>
-          <button id="btn-nr-delete" class="text-btn" style="color:#e11d48;font-size:12.5px;">删除</button>
-          <button id="btn-nr-close" class="close-x" style="margin-left:6px;">✕</button>
+          <button type="button" id="btn-nr-toc-open" class="btn-light btn-xs" title="打开笔记目录、关键词搜索与 AI 语义定位">📑 目录</button>
+          <button type="button" id="btn-nr-to-workbench" class="btn-dark btn-xs" title="带入问答双栏工作台进行深度多轮追问">带入追问 ↗</button>
+          <div class="popover-anchor reader-more-anchor">
+            <button type="button" id="btn-nr-more-toggle" class="btn-light btn-xs" title="更多操作（编辑、全屏、导出、分享、删除）" aria-expanded="false">⋯</button>
+            <div id="nr-more-menu" class="reader-more-menu hidden">
+              <button type="button" id="btn-nr-edit-toggle" class="reader-menu-item">✎ 编辑 / 改分类</button>
+              <button type="button" id="btn-nr-fullscreen" class="reader-menu-item">⛶ 全屏展开</button>
+              <button type="button" id="btn-nr-export-md" class="reader-menu-item">⬇ 导出 Markdown (.md)</button>
+              <button type="button" id="btn-nr-export-pdf" class="reader-menu-item">📄 导出 PDF (.pdf)</button>
+              <button type="button" id="btn-nr-share-json" class="reader-menu-item">↗ 分享笔记包 (.ebnote.json)</button>
+              <div class="pop-divider"></div>
+              <button type="button" id="btn-nr-delete" class="reader-menu-item danger">✕ 删除这篇笔记</button>
+            </div>
+          </div>
+          <button type="button" id="btn-nr-close" class="close-x" title="关闭">✕</button>
         </div>
+      </div>
+      <div class="reader-progress-track" aria-hidden="true">
+        <div id="nr-progress-bar" class="reader-progress-fill"></div>
+      </div>
+      <div id="nr-loc-strip" class="nr-loc-strip hidden">
+        <button type="button" id="btn-nr-loc-open" class="qa-nav-loc-btn" title="当前阅读位置，点击打开笔记两级目录与 AI 定位">
+          <span class="qa-nav-dot" aria-hidden="true"></span>
+          <span id="nr-loc-text" class="qa-nav-loc-text">主回答</span>
+        </button>
+        <span id="nr-loc-pct" class="nr-loc-pct">0%</span>
       </div>
 
       <div id="nr-view-body" class="reader-scroll-body">
-        <h1 id="nr-title" class="reader-title"></h1>
+        <div class="reader-title-row">
+          <h1 id="nr-title" class="reader-title"></h1>
+          <button type="button" id="btn-nr-inline-toc" class="toc-toggle-pill" aria-expanded="false" title="展开或收起笔记目录、搜索与 AI 定位">
+            <span aria-hidden="true">📑</span>
+            <span id="nr-inline-toc-label">笔记目录</span>
+            <span class="toc-chevron" aria-hidden="true">▾</span>
+          </button>
+        </div>
+        <div id="nr-toc-panel" class="turn-toc-panel hidden"></div>
         <div id="nr-comment-box" class="reader-comment hidden"></div>
         <div id="nr-source-bar" class="reader-source-bar hidden"></div>
         <div id="nr-rendered-md" class="prose reader-prose"></div>
@@ -569,6 +724,7 @@
           <div id="nr-followup-status" class="status-line hidden" style="margin:8px 0;">
             <span id="nr-followup-spinner" class="spinner-xs"></span>
             <span id="nr-followup-msg">正在分析笔记并思考追问...</span>
+            <button type="button" id="btn-nr-followup-stop" class="btn-danger-soft btn-xs hidden" style="padding:2px 9px;font-size:11px;border-radius:99px;">停止生成</button>
             <span id="nr-followup-kw" class="status-kw"></span>
           </div>
 
@@ -601,7 +757,18 @@
         </div>
 
         <div id="nr-citations-sec" class="reader-citations hidden">
-          <h3 class="reader-subhead">关联的溯源原文记录（点击「原文 ↗」直达原帖）</h3>
+          <div class="nr-cites-sticky-top">
+            <div class="nr-cites-head-row">
+              <h3 class="reader-subhead" style="margin:0;">关联的溯源原文记录（点击「原文 ↗」直达原帖）</h3>
+              <span id="nr-cites-match-count" class="note-tag hidden"></span>
+            </div>
+            <div id="nr-cites-tools" class="sources-search-row hidden" style="margin:10px 0 12px;">
+              <input type="search" id="nr-cites-search-input" enterkeyhint="search" placeholder="搜关联原帖、评论、@作者、#编号或模糊描述..." />
+              <button type="button" id="btn-nr-cites-ai-search" class="btn-dark btn-xs sources-ai-btn" title="让 AI 按语义从关联原帖与评论中精准定位">✨ AI 找</button>
+            </div>
+            <div id="nr-cites-ai-banner" class="toc-ai-status sources-ai-banner hidden"></div>
+            <div id="nr-cites-source-pills" class="receipts-bar hidden"></div>
+          </div>
           <div id="nr-citations-list" class="sources-list"></div>
         </div>
       </div>
@@ -793,6 +960,7 @@
           <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
             <strong id="vm-username" style="font-size:14.5px;">未登录</strong>
             <span id="vm-mode-badge" class="note-tag">浏览器隔离缓存</span>
+            <span id="vm-web-version" class="note-tag" title="当前前端资源版本">v5.36</span>
           </div>
           <p id="vm-folder-desc" class="muted" style="font-size:12.5px;margin-top:4px;">
             建议绑定您电脑上的一个专属文件夹：检索报告 (.md)、我的笔记、运行日志 (.log) 与二次密码加密配置 (.enc.json) 将实时落盘到您的本机目录中。
@@ -805,10 +973,19 @@
       </div>
 
       <div class="vault-actions-row">
+        <button type="button" id="btn-vm-export-zip" class="btn-dark btn-xs" title="将当前账号的完整本地存档（配置/历史/笔记/原帖）打包为 .zip，方便电脑与手机互传">导出存档包 (.zip)</button>
+        <button type="button" id="btn-vm-import-zip" class="btn-light btn-xs" title="选择另一台设备导出的 .zip 存档包，智能去重合并并保留双方新增（导入前自动备份）">合并导入 (.zip)</button>
+        <input type="file" id="vm-import-zip-input" accept=".zip,application/zip" class="hidden" />
+        <button type="button" id="btn-vm-biometric" class="btn-light btn-xs hidden" title="使用手机硬件安全芯片与指纹/人脸快捷解锁二次密码">指纹解锁：未开启</button>
+        <button type="button" id="btn-vm-hard-refresh" class="btn-light btn-xs mob-only-refresh" title="清理静态缓存并强制刷新应用至最新版本">↻ 刷新应用状态</button>
         <button type="button" id="btn-vm-import-legacy" class="btn-light btn-xs">从旧本地库一键迁移数据</button>
         <button type="button" id="btn-vm-export-backup" class="btn-light btn-xs">导出数据备份 (.json)</button>
         <button type="button" id="btn-vm-toggle-pwd" class="btn-light btn-xs">修改密码 / 二次密码</button>
         <button type="button" id="btn-vm-logout" class="text-btn" style="color:#e11d48;margin-left:auto;">退出 / 切换账号</button>
+      </div>
+      <div id="vm-zip-opts" class="muted" style="font-size:11.5px;display:flex;gap:14px;flex-wrap:wrap;margin-top:6px;">
+        <label class="inline-chk"><input type="checkbox" id="chk-vm-zip-include-cookies" checked /><span>ZIP 含平台登录态 (Cookie)</span></label>
+        <label class="inline-chk"><input type="checkbox" id="chk-vm-zip-include-logs" /><span>导出 ZIP 包含运行日志</span></label>
       </div>
 
       <!-- Change Password Inline Form -->
@@ -884,8 +1061,71 @@
     </div>
   </div>
 
-  <script src="/static/vault.js?v=5.18"></script>
-  <script src="/static/companion_bridge.js?v=5.18"></script>
-  <script src="/static/app.js?v=5.18"></script>
+  <!-- ==================== MODAL F: QUICK FOLLOW-UP DIRECTORY & AI LOCATOR ==================== -->
+  <div id="turn-toc-modal" class="modal-mask hidden">
+    <div class="modal-box toc-modal-box">
+      <div class="modal-head">
+        <div style="display:flex;align-items:center;gap:8px;min-width:0;">
+          <h3>追问目录与定位</h3>
+          <span id="turn-toc-modal-count" class="note-tag">0 轮</span>
+        </div>
+        <button type="button" id="btn-close-turn-toc" class="close-x" title="关闭">✕</button>
+      </div>
+      <div id="turn-toc-modal-body"></div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL G: NOTE READER DIRECTORY & AI LOCATOR ==================== -->
+  <div id="nr-toc-modal" class="modal-mask hidden" style="z-index:110;">
+    <div class="modal-box toc-modal-box">
+      <div class="modal-head">
+        <div style="display:flex;align-items:center;gap:8px;min-width:0;">
+          <h3>笔记目录与定位</h3>
+          <span id="nr-toc-modal-count" class="note-tag">0 项</span>
+        </div>
+        <button type="button" id="btn-close-nr-toc" class="close-x" title="关闭">✕</button>
+      </div>
+      <div id="nr-toc-modal-body"></div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL H: SAVED THREAD READER & FLOOR SEARCH ==================== -->
+  <div id="thread-reader-modal" class="modal-mask hidden" style="z-index:120;">
+    <div id="thread-reader-dialog" class="reader-dialog">
+      <div class="reader-topbar">
+        <div class="reader-meta-bar">
+          <span id="tr-source-badge" class="note-tag tr-source-badge">来源</span>
+          <span id="tr-time" class="reader-time-txt"></span>
+        </div>
+        <div class="reader-actions">
+          <button type="button" id="btn-tr-star" class="btn-light btn-xs">☆ 收藏</button>
+          <button type="button" id="btn-tr-to-qa" class="btn-dark btn-xs" title="将本帖带入问答工作台让 AI 深度拆解或追问">带入追问 ↗</button>
+          <div class="popover-anchor reader-more-anchor">
+            <button type="button" id="btn-tr-more-toggle" class="btn-light btn-xs" title="更多操作（存入笔记、打开原文）" aria-expanded="false">⋯</button>
+            <div id="tr-more-menu" class="reader-more-menu hidden">
+              <button type="button" id="btn-tr-save-note" class="reader-menu-item">📝 整帖存入笔记</button>
+              <button type="button" id="btn-tr-export-md" class="reader-menu-item">⬇ 导出 Markdown (.md)</button>
+              <button type="button" id="btn-tr-export-pdf" class="reader-menu-item">📄 导出 PDF (.pdf)</button>
+              <button type="button" id="btn-tr-open-url" class="reader-menu-item">↗ 打开原站链接</button>
+            </div>
+          </div>
+          <button type="button" id="btn-tr-close" class="close-x" title="关闭">✕</button>
+        </div>
+      </div>
+      <div id="tr-scroll-body" class="reader-scroll-body">
+        <h1 id="tr-title" class="reader-title" style="margin-bottom:12px;"></h1>
+        <div class="tr-search-bar">
+          <input type="search" id="tr-floor-search" enterkeyhint="search" placeholder="在当前原帖楼层与评论中搜索关键词或 @作者..." />
+          <span id="tr-floor-count" class="note-tag">0 条记录</span>
+        </div>
+        <div id="tr-floors-body" class="tr-floors-list"></div>
+      </div>
+    </div>
+  </div>
+
+  <script src="/static/vault.js?v=5.36"></script>
+  <script src="/static/companion_bridge.js?v=5.36"></script>
+  <script src="/static/pdf_export.js?v=5.36"></script>
+  <script src="/static/app.js?v=5.36"></script>
 </body>
 </html>

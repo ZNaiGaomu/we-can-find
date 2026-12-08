@@ -193,6 +193,8 @@ ensureDir(STATIC_DIR);
 // 0. Auto-sync LATEST_COMPANION_VERSION in web/app.js directly from companion-extension/manifest.json so it never drifts!
 const manifestPath = path.join(COMPANION_DIR, "manifest.json");
 const appJsPath = path.join(WEB_DIR, "app.js");
+const indexHtmlPath = path.join(WEB_DIR, "index.html");
+const workerIndexPath = path.join(CF_ROOT, "src", "index.ts");
 if (fs.existsSync(manifestPath) && fs.existsSync(appJsPath)) {
   const mf = JSON.parse(fs.readFileSync(manifestPath, "utf8"));
   if (mf && mf.version) {
@@ -208,15 +210,84 @@ if (fs.existsSync(manifestPath) && fs.existsSync(appJsPath)) {
   }
 }
 
+// 0.5. Single source of truth for WEB_APP_VERSION from web/index.html <meta name="wcf-web-version">
+let webAppVersion = "";
+if (fs.existsSync(indexHtmlPath)) {
+  const indexHtml = fs.readFileSync(indexHtmlPath, "utf8");
+  const metaMatch = indexHtml.match(/<meta\s+name="wcf-web-version"\s+content="([^"]+)"\s*\/?>/i);
+  if (metaMatch && metaMatch[1]) {
+    webAppVersion = metaMatch[1].trim();
+    const assetVersions = [...indexHtml.matchAll(/\?v=([0-9]+(?:\.[0-9]+)+)/g)].map((m) => m[1]);
+    const mismatched = assetVersions.filter((v) => v !== webAppVersion);
+    if (mismatched.length > 0) {
+      throw new Error(
+        `[sync_assets] Version mismatch in web/index.html: meta=${webAppVersion}, assets=${assetVersions.join(",")}`
+      );
+    }
+    if (fs.existsSync(workerIndexPath)) {
+      const origWorker = fs.readFileSync(workerIndexPath, "utf8");
+      const syncedWorker = origWorker.replace(
+        /const WEB_APP_VERSION = "[^"]+";/,
+        `const WEB_APP_VERSION = "${webAppVersion}";`
+      );
+      if (syncedWorker !== origWorker) {
+        fs.writeFileSync(workerIndexPath, syncedWorker, "utf8");
+        console.log(`[sync_assets] Auto-synced Worker WEB_APP_VERSION -> ${webAppVersion}`);
+      }
+    }
+    if (fs.existsSync(appJsPath)) {
+      const origApp = fs.readFileSync(appJsPath, "utf8");
+      const syncedApp = origApp.replace(
+        /const FALLBACK_WEB_APP_VERSION = "[^"]+";/,
+        `const FALLBACK_WEB_APP_VERSION = "${webAppVersion}";`
+      );
+      if (syncedApp !== origApp) {
+        fs.writeFileSync(appJsPath, syncedApp, "utf8");
+        console.log(`[sync_assets] Auto-synced web/app.js FALLBACK_WEB_APP_VERSION -> ${webAppVersion}`);
+      }
+    }
+  }
+}
+
 // 1. Copy web/ files into public/static/ and public/index.html
 const webFiles = fs.readdirSync(WEB_DIR);
 for (const fname of webFiles) {
   const src = path.join(WEB_DIR, fname);
   if (!fs.statSync(src).isFile()) continue;
   fs.copyFileSync(src, path.join(STATIC_DIR, fname));
-  if (fname === "index.html") {
-    fs.copyFileSync(src, path.join(PUBLIC_DIR, "index.html"));
+  if (fname === "index.html" || fname === "guide.html" || fname === "favicon.ico" || fname === "apple-touch-icon.png") {
+    fs.copyFileSync(src, path.join(PUBLIC_DIR, fname));
   }
+}
+
+// 1.5. Emit Cloudflare Workers Static Assets _headers (strict no-store on entry HTML so mobile WebViews never stall on stale index.html)
+const headersContent = [
+  "/",
+  "  Cache-Control: no-cache, no-store, must-revalidate",
+  "  Pragma: no-cache",
+  "  X-Content-Type-Options: nosniff",
+  "  Referrer-Policy: strict-origin-when-cross-origin",
+  "  X-Frame-Options: DENY",
+  "",
+  "/index.html",
+  "  Cache-Control: no-cache, no-store, must-revalidate",
+  "  Pragma: no-cache",
+  "  X-Content-Type-Options: nosniff",
+  "  Referrer-Policy: strict-origin-when-cross-origin",
+  "  X-Frame-Options: DENY",
+  "",
+  "/version.json",
+  "  Cache-Control: no-cache, no-store, must-revalidate",
+  "  Pragma: no-cache",
+  "",
+].join("\n");
+fs.writeFileSync(path.join(PUBLIC_DIR, "_headers"), headersContent, "utf8");
+if (webAppVersion) {
+  fs.writeFileSync(
+    path.join(PUBLIC_DIR, "version.json"),
+    JSON.stringify({ web_version: webAppVersion }) + "\n",
+    "utf8"
+  );
 }
 
 // 2. Pack companion-extension/* cleanly at zip root into public/we-can-find-companion.zip

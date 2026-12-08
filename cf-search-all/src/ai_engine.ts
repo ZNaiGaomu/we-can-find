@@ -230,6 +230,130 @@ function hasScratchpadMarkers(text: string): boolean {
   return false;
 }
 
+function looksLikeScratchpadLead(text: string): boolean {
+  const s = String(text || "").trimStart();
+  if (!s) return true;
+  if (s.includes("<think>") || hasScratchpadMarkers(s)) return true;
+  if (/^(?:The user|User(?:'s)?\s|Thinking|Thought|Step\s*\d|Let\s+me|I\s+(?:need|should|will|must)|Analysis|Plan\s*:|Okay\b|Alright\b|First\b|Now\s+let|Wait\b)/i.test(s)) {
+    return true;
+  }
+  return false;
+}
+
+export function detectTruncatedMarkdown(
+  text: string,
+  opts: { finishReason?: string; sawStreamEnd?: boolean; isFourSec?: boolean; isFollowup?: boolean } = {}
+): { truncated: boolean; reason: string; midLine: boolean; missingFrom?: string } {
+  const s = String(text || "").trimEnd();
+  if (s.length < 40) return { truncated: false, reason: "", midLine: false };
+
+  const fr = String(opts.finishReason || "").trim().toLowerCase();
+  const isLengthLimit = fr === "length" || fr === "max_tokens" || fr.includes("max_tokens");
+
+  const lines = s.split(/\r?\n/);
+  const lastNonEmpty = [...lines].reverse().find((l) => l.trim().length > 0) || "";
+  const trimmedLast = lastNonEmpty.trim();
+
+  // 1a. Unclosed fenced code block
+  const fenceCount = (s.match(/^\s*```/gm) || []).length;
+  if (fenceCount % 2 === 1) {
+    return { truncated: true, reason: "unclosed_code_fence", midLine: !s.endsWith("\n") };
+  }
+
+  // 1b. Truncated inside a Markdown table (e.g., "| Pin 住" or header separator with 0 rows or incomplete columns)
+  if (trimmedLast.startsWith("|") && !trimmedLast.endsWith("|")) {
+    return { truncated: true, reason: "mid_table_row", midLine: true };
+  }
+  if (/^\|[\s:\-|]+\|$/.test(trimmedLast) && trimmedLast.includes("---")) {
+    return { truncated: true, reason: "table_header_only", midLine: false };
+  }
+  if (trimmedLast.startsWith("|") && trimmedLast.endsWith("|")) {
+    let sepIdx = -1;
+    for (let i = lines.length - 1; i >= Math.max(0, lines.length - 50); i--) {
+      const t = lines[i].trim();
+      if (!t.startsWith("|")) break;
+      if (/^\|[\s:\-|]+\|$/.test(t) && t.includes("---")) {
+        sepIdx = i;
+        break;
+      }
+    }
+    if (sepIdx >= 0) {
+      const expectedCols = lines[sepIdx].trim().split("|").filter((x) => x.trim().length > 0).length;
+      const lastCols = trimmedLast.split("|").filter((x) => x.trim().length > 0).length;
+      if (expectedCols >= 2 && lastCols < expectedCols) {
+        return { truncated: true, reason: "incomplete_table_cols", midLine: true };
+      }
+    }
+  }
+
+  // 1c. Explicit upstream length / MAX_TOKENS stop signal
+  if (isLengthLimit) {
+    const endsClean = /[。！？.!?」”"）)\]》】…|]$/.test(trimmedLast);
+    return { truncated: true, reason: `finish_reason:${fr}`, midLine: !endsClean };
+  }
+
+  // 1d. Bare heading or mid-clause punctuation at end
+  if (/^#{2,6}\s+/.test(trimmedLast)) {
+    return { truncated: true, reason: "dangling_heading", midLine: false };
+  }
+  if (/[，,、；;：（(\[「“《【+\-*/=]$/.test(trimmedLast)) {
+    return { truncated: true, reason: "mid_clause_punct", midLine: true };
+  }
+
+  // 1e. Unclosed bold marker or abrupt mid-paragraph termination
+  if (s.length >= 200) {
+    const endsClean =
+      (trimmedLast.startsWith("|") && trimmedLast.endsWith("|")) ||
+      /```$/.test(trimmedLast) ||
+      /[。！？.!?」”"）)\]》】…]$/.test(trimmedLast);
+    if (!endsClean && opts.sawStreamEnd === false) {
+      return { truncated: true, reason: "premature_stream_eof", midLine: true };
+    }
+    const boldMarks = (trimmedLast.match(/\*\*/g) || []).length;
+    if (boldMarks % 2 === 1) {
+      return { truncated: true, reason: "unclosed_bold", midLine: true };
+    }
+    const isShortBullet = /^(?:[-*+]|\d+\.)\s+[^\n]{1,42}$/.test(trimmedLast);
+    if (!endsClean && !isShortBullet && !trimmedLast.endsWith(":") && !trimmedLast.endsWith("：") && trimmedLast.length >= 35) {
+      return { truncated: true, reason: "unterminated_paragraph", midLine: true };
+    }
+  }
+
+  // 2. Four-section initial report completeness check
+  if (opts.isFourSec && s.length < 18000 && (!s.includes("## 二、") || !s.includes("## 四、"))) {
+    const missingFrom = !s.includes("## 二、")
+      ? "## 二、关键对比与深度解析"
+      : !s.includes("## 三、")
+      ? "## 三、多源实证与一线经验"
+      : "## 四、可执行建议与避坑指南";
+    return { truncated: true, reason: "missing_report_section", midLine: false, missingFrom };
+  }
+
+  return { truncated: false, reason: "", midLine: false };
+}
+
+export function trimContinuationOverlap(existingText: string, nextChunk: string): string {
+  const prev = String(existingText || "");
+  let cont = String(nextChunk || "");
+  if (!prev || !cont) return cont;
+  const tail = prev.slice(-120);
+  const lastLine = tail.split(/\r?\n/).pop() || "";
+  const contTrim = cont.trimStart();
+
+  // Exact repeated incomplete line (e.g. model echoed "| Pin 住" at start of continuation)
+  if (lastLine.trim().length >= 3 && contTrim.startsWith(lastLine.trim())) {
+    return contTrim.slice(lastLine.trim().length);
+  }
+  // Suffix-prefix overlap scan (longest match >= 4 chars)
+  const maxCheck = Math.min(80, tail.length, contTrim.length);
+  for (let len = maxCheck; len >= 4; len--) {
+    if (tail.endsWith(contTrim.slice(0, len))) {
+      return contTrim.slice(len);
+    }
+  }
+  return cont;
+}
+
 // ---------------------------------------------------------------------------
 // Dynamic Model Context Window & Multi-Turn Memory Budget
 // ---------------------------------------------------------------------------
@@ -427,6 +551,7 @@ async function* rawProviderStream(
     reasoningEffort?: "low" | "medium" | "high";
     historyMessages?: Array<{ role: "user" | "assistant"; content: string }>;
     onReasoningProgress?: (msg: string) => Promise<void> | void;
+    onStreamMeta?: (meta: { finishReason?: string; sawStreamEnd?: boolean }) => void;
   } = {}
 ): AsyncGenerator<string> {
   const provider = (profile.provider || "openai_compatible").trim();
@@ -471,7 +596,7 @@ async function* rawProviderStream(
       }
       geminiContents.push({ role: "user", parts: userParts });
 
-      const genCfg: Record<string, unknown> = { temperature };
+      const genCfg: Record<string, unknown> = { temperature, maxOutputTokens: maxTokens };
       if (/gemini-2\.5|gemini-3/i.test(mName) && options.reasoningEffort) {
         genCfg.thinkingConfig = {
           thinkingBudget: options.reasoningEffort === "low" ? 512 : options.reasoningEffort === "medium" ? 2048 : 4096,
@@ -488,8 +613,9 @@ async function* rawProviderStream(
         }),
       });
       resetIdle();
-      if (resp.status === 400 && genCfg.thinkingConfig) {
-        delete genCfg.thinkingConfig;
+      if (resp.status === 400 && (genCfg.thinkingConfig || genCfg.maxOutputTokens)) {
+        if (genCfg.thinkingConfig) delete genCfg.thinkingConfig;
+        else delete genCfg.maxOutputTokens;
         resp = await fetch(url, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
@@ -501,6 +627,20 @@ async function* rawProviderStream(
           }),
         });
         resetIdle();
+        if (resp.status === 400 && genCfg.maxOutputTokens) {
+          delete genCfg.maxOutputTokens;
+          resp = await fetch(url, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            signal: ac.signal,
+            body: JSON.stringify({
+              system_instruction: { parts: [{ text: systemPrompt }] },
+              contents: geminiContents,
+              generationConfig: genCfg,
+            }),
+          });
+          resetIdle();
+        }
       }
       if (!resp.ok || !resp.body) {
         throw new Error(`Gemini 接口错误 (${resp.status}): ${(await resp.text()).slice(0, 260)}`);
@@ -508,6 +648,7 @@ async function* rawProviderStream(
       const reader = resp.body.getReader();
       const decoder = new TextDecoder("utf-8");
       let buf = "";
+      let geminiFinishReason = "";
       while (true) {
         const { value, done } = await reader.read();
         if (done) break;
@@ -521,8 +662,12 @@ async function* rawProviderStream(
           const ds = line.slice(5).trim();
           if (!ds || ds === "[DONE]") continue;
           try {
-            const obj = JSON.parse(ds) as { candidates?: Array<{ content?: { parts?: Array<{ text?: string; thought?: boolean }> } }> };
-            const parts = obj.candidates?.[0]?.content?.parts || [];
+            const obj = JSON.parse(ds) as {
+              candidates?: Array<{ finishReason?: string; content?: { parts?: Array<{ text?: string; thought?: boolean }> } }>;
+            };
+            const cand = obj.candidates?.[0];
+            if (cand?.finishReason) geminiFinishReason = cand.finishReason;
+            const parts = cand?.content?.parts || [];
             for (const p of parts) {
               if (p.text && p.thought) {
                 reasoningChars += p.text.length;
@@ -543,12 +688,19 @@ async function* rawProviderStream(
         const ds = buf.trim().slice(5).trim();
         if (ds && ds !== "[DONE]") {
           try {
-            const obj = JSON.parse(ds) as { candidates?: Array<{ content?: { parts?: Array<{ text?: string; thought?: boolean }> } }> };
-            for (const p of obj.candidates?.[0]?.content?.parts || []) {
+            const obj = JSON.parse(ds) as {
+              candidates?: Array<{ finishReason?: string; content?: { parts?: Array<{ text?: string; thought?: boolean }> } }>;
+            };
+            const cand = obj.candidates?.[0];
+            if (cand?.finishReason) geminiFinishReason = cand.finishReason;
+            for (const p of cand?.content?.parts || []) {
               if (p.text && !p.thought) yield p.text;
             }
           } catch { /* ignore */ }
         }
+      }
+      if (options.onStreamMeta) {
+        options.onStreamMeta({ finishReason: geminiFinishReason, sawStreamEnd: Boolean(geminiFinishReason) });
       }
       return;
     }
@@ -589,11 +741,12 @@ async function* rawProviderStream(
     }
     messagesPayload.push({ role: "user", content: contentPayload });
 
+    const isOpenAiNewReasoning = /(?:^|\/)(?:gpt-5|o1|o3|o4)\b/i.test(model || "");
     const payload: Record<string, unknown> = {
       model: model || "deepseek-chat",
       messages: messagesPayload,
       temperature,
-      max_tokens: maxTokens,
+      ...(isOpenAiNewReasoning ? { max_completion_tokens: maxTokens } : { max_tokens: maxTokens }),
       stream: true,
     };
     const isLikelyReasoningModel = /gpt-5|o1|o3|o4|gemini-2\.5|gemini-3|thinking|reasoner|deepseek-r1|claude-.*(3\.7|4)/i.test(
@@ -607,13 +760,21 @@ async function* rawProviderStream(
     resetIdle();
     if ([400, 404, 422].includes(resp.status)) {
       const fbPayload = { ...payload };
-      delete fbPayload.max_tokens;
       delete fbPayload.reasoning_effort;
+      if ("max_tokens" in fbPayload) {
+        delete fbPayload.max_tokens;
+        fbPayload.max_completion_tokens = maxTokens;
+      } else if ("max_completion_tokens" in fbPayload) {
+        delete fbPayload.max_completion_tokens;
+        fbPayload.max_tokens = maxTokens;
+      }
       const fbUrl = resp.status === 404 ? `${effectiveBase}/chat/completions` : primaryUrl;
       resp = await fetch(fbUrl, { method: "POST", headers, signal: ac.signal, body: JSON.stringify(fbPayload) });
       resetIdle();
       if ([400, 422].includes(resp.status)) {
         const fbPayload2 = { ...fbPayload };
+        delete fbPayload2.max_tokens;
+        delete fbPayload2.max_completion_tokens;
         delete fbPayload2.temperature;
         resp = await fetch(fbUrl, { method: "POST", headers, signal: ac.signal, body: JSON.stringify(fbPayload2) });
         resetIdle();
@@ -626,8 +787,11 @@ async function* rawProviderStream(
     // Handle OpenAI-compatible proxies that ignore `stream: true` and return plain JSON
     const ctype = (resp.headers.get("content-type") || "").toLowerCase();
     if (ctype.includes("application/json")) {
-      const j = (await resp.json()) as { choices?: Array<{ message?: { content?: string } }> };
+      const j = (await resp.json()) as { choices?: Array<{ finish_reason?: string; message?: { content?: string } }> };
       const fullContent = j.choices?.[0]?.message?.content || "";
+      if (options.onStreamMeta) {
+        options.onStreamMeta({ finishReason: j.choices?.[0]?.finish_reason || "stop", sawStreamEnd: true });
+      }
       if (fullContent) yield fullContent;
       return;
     }
@@ -635,16 +799,24 @@ async function* rawProviderStream(
     const reader = resp.body.getReader();
     const decoder = new TextDecoder("utf-8");
     let buf = "";
+    let finishReason = "";
+    let sawDoneSentinel = false;
     const parseSseLine = (rawLine: string): { content: string; reasoning: string } => {
       const line = rawLine.trim();
       if (!line.startsWith("data:")) return { content: "", reasoning: "" };
       const ds = line.slice(5).trim();
-      if (!ds || ds === "[DONE]") return { content: "", reasoning: "" };
+      if (!ds) return { content: "", reasoning: "" };
+      if (ds === "[DONE]") {
+        sawDoneSentinel = true;
+        return { content: "", reasoning: "" };
+      }
       try {
         const chunk = JSON.parse(ds) as {
-          choices?: Array<{ delta?: { content?: string; reasoning_content?: string; reasoning?: string } }>;
+          choices?: Array<{ finish_reason?: string | null; delta?: { content?: string; reasoning_content?: string; reasoning?: string } }>;
         };
-        const d = chunk.choices?.[0]?.delta;
+        const ch = chunk.choices?.[0];
+        if (ch?.finish_reason) finishReason = ch.finish_reason;
+        const d = ch?.delta;
         return {
           content: d?.content || "",
           reasoning: d?.reasoning_content || d?.reasoning || "",
@@ -676,6 +848,9 @@ async function* rawProviderStream(
     if (buf.trim()) {
       const { content } = parseSseLine(buf);
       if (content) yield content;
+    }
+    if (options.onStreamMeta) {
+      options.onStreamMeta({ finishReason, sawStreamEnd: sawDoneSentinel || Boolean(finishReason) });
     }
   } finally {
     if (idleTimer !== null) clearTimeout(idleTimer);
@@ -732,6 +907,7 @@ export async function* streamModelProfile(
     isFollowup?: boolean;
     historyMessages?: Array<{ role: "user" | "assistant"; content: string }>;
     onThinkingProgress?: (msg: string) => Promise<void> | void;
+    onTruncated?: (info: { reason: string }) => void;
   } = {}
 ): AsyncGenerator<string> {
   const maxTokens = options.maxTokens ?? 16384;
@@ -754,6 +930,8 @@ export async function* streamModelProfile(
   let formalChars = 0;
   let lastFormalNotified = 0;
   const emittedParts: string[] = [];
+  let streamFinishReason = "";
+  let sawStreamEnd = true;
 
   const notifyFormalStart = async () => {
     if (options.onThinkingProgress) {
@@ -767,13 +945,21 @@ export async function* streamModelProfile(
     reasoningEffort: "medium",
     historyMessages: options.historyMessages,
     onReasoningProgress: options.onThinkingProgress,
+    onStreamMeta: (m) => {
+      if (m.finishReason) streamFinishReason = m.finishReason;
+      if (typeof m.sawStreamEnd === "boolean") sawStreamEnd = m.sawStreamEnd;
+    },
   })) {
     if (formalStarted) {
       emittedParts.push(tok);
       formalChars += tok.length;
-      if (options.onThinkingProgress && formalChars - lastFormalNotified >= 1200) {
+      if (options.onThinkingProgress && formalChars - lastFormalNotified >= 800) {
         lastFormalNotified = formalChars;
-        await options.onThinkingProgress(`正在实时撰写正式解答（已输出 ${formalChars} 字）...`);
+        await options.onThinkingProgress(
+          options.isFollowup
+            ? `正在实时输出追问解答（已输出 ${formalChars} 字）...`
+            : `正在实时撰写正式解答（已输出 ${formalChars} 字）...`
+        );
       }
       yield tok;
       continue;
@@ -793,9 +979,13 @@ export async function* streamModelProfile(
       continue;
     }
 
-    if (!decidedIsThinking && preBuf.length >= 180) {
+    const leadThreshold = options.isFollowup ? 90 : 140;
+    if (!decidedIsThinking && preBuf.length >= leadThreshold) {
       const lead = preBuf.trimStart();
-      if (lead.startsWith("## ") && !lead.startsWith("<think>") && !hasScratchpadMarkers(lead)) {
+      const validHeadingStart = options.isFollowup
+        ? !looksLikeScratchpadLead(lead) && (lead.startsWith("## ") || lead.startsWith("### ") || /^[\u4e00-\u9fff>0-9\*\-\[]/.test(lead))
+        : lead.startsWith("## ") && !looksLikeScratchpadLead(lead);
+      if (validHeadingStart) {
         formalStarted = true;
         emittedParts.push(lead);
         formalChars += lead.length;
@@ -806,9 +996,22 @@ export async function* streamModelProfile(
       } else {
         decidedIsThinking = true;
       }
+    } else if (decidedIsThinking && !preBuf.includes("<think>")) {
+      // Catch models that emit a short non-XML preamble before jumping into `## 追问深度解答` / `## 一、`
+      const hm = preBuf.match(/(?:^|\n)(##\s+[\u4e00-\u9fff][^\n]{1,40}\n[\s\S]{30,})/);
+      if (hm && !hasScratchpadMarkers(hm[1])) {
+        const cleanStart = hm[1].replace(/^[\r\n ]+/, "");
+        formalStarted = true;
+        emittedParts.push(cleanStart);
+        formalChars += cleanStart.length;
+        await notifyFormalStart();
+        yield cleanStart;
+        preBuf = "";
+        continue;
+      }
     }
 
-    if (options.onThinkingProgress && preBuf.length - lastNotifiedLen >= 400) {
+    if (options.onThinkingProgress && preBuf.length - lastNotifiedLen >= 350) {
       lastNotifiedLen = preBuf.length;
       await options.onThinkingProgress(`模型正在深度推演与交叉核验（已推演 ${preBuf.length} 字）...`);
     }
@@ -816,7 +1019,7 @@ export async function* streamModelProfile(
 
   if (!formalStarted && preBuf.trim()) {
     const lead = preBuf.trimStart();
-    if (lead.startsWith("## ") && !hasScratchpadMarkers(lead)) {
+    if (!looksLikeScratchpadLead(lead) && (lead.startsWith("## ") || (options.isFollowup && lead.length >= 60))) {
       emittedParts.push(lead);
       yield lead;
       formalStarted = true;
@@ -825,7 +1028,7 @@ export async function* streamModelProfile(
       for (let i = hMatches.length - 1; i >= 0; i--) {
         const m = hMatches[i];
         const candBody = preBuf.slice(m.index || 0).replace(/^[\r\n ]+/, "");
-        if (candBody.length >= 450 && !hasScratchpadMarkers(candBody)) {
+        if (candBody.length >= 300 && !hasScratchpadMarkers(candBody)) {
           emittedParts.push(candBody);
           yield candBody;
           formalStarted = true;
@@ -849,10 +1052,16 @@ export async function* streamModelProfile(
           "2. 严禁输出任何英文草稿（禁止出现 Need、Then、Table with rows 等字样）和省略号大纲；保留真实的 `[n]` 引用角标。";
       let rStarted = false;
       let rBuf = "";
+      streamFinishReason = "";
+      sawStreamEnd = true;
       for await (const rTok of rawProviderStream(profile, rescueSys, preBuf.slice(-5500), null, 0.15, 12288, {
         idleTimeoutMs: 55000,
         totalTimeoutMs: 180000,
         reasoningEffort: "low",
+        onStreamMeta: (m) => {
+          if (m.finishReason) streamFinishReason = m.finishReason;
+          if (typeof m.sawStreamEnd === "boolean") sawStreamEnd = m.sawStreamEnd;
+        },
       })) {
         if (rStarted) {
           emittedParts.push(rTok);
@@ -868,7 +1077,7 @@ export async function* streamModelProfile(
             yield afterR;
             rBuf = "";
           }
-        } else if (rBuf.length >= 160 && rBuf.trimStart().startsWith("## ") && !hasScratchpadMarkers(rBuf)) {
+        } else if (rBuf.length >= 120 && !looksLikeScratchpadLead(rBuf) && (rBuf.trimStart().startsWith("## ") || options.isFollowup)) {
           rStarted = true;
           const cleanLead = rBuf.trimStart();
           emittedParts.push(cleanLead);
@@ -884,53 +1093,139 @@ export async function* streamModelProfile(
     }
   }
 
-  // Automatic mid-report truncation continuation guard (raised to 12000 chars so long table reports also auto-complete!)
-  const emittedSoFar = emittedParts.join("").trim();
+  // Universal Automatic Truncation Continuation Guard (works for BOTH initial reports AND follow-ups, up to 2 passes!)
   const isFourSec = systemPrompt.includes("## 二、关键对比与深度解析");
-  if (isFourSec && emittedSoFar && (!emittedSoFar.includes("## 二、") || !emittedSoFar.includes("## 四、")) && emittedSoFar.length < 12000) {
-    const missingFrom = !emittedSoFar.includes("## 二、")
-      ? "## 二、关键对比与深度解析"
-      : !emittedSoFar.includes("## 三、")
-      ? "## 三、多源实证与一线经验"
-      : "## 四、可执行建议与避坑指南";
+  let lastMeta = { finishReason: streamFinishReason, sawStreamEnd };
+  let finalCheck = detectTruncatedMarkdown(emittedParts.join(""), {
+    finishReason: lastMeta.finishReason,
+    sawStreamEnd: lastMeta.sawStreamEnd,
+    isFourSec,
+    isFollowup: Boolean(options.isFollowup),
+  });
+
+  for (let contPass = 1; contPass <= 2 && finalCheck.truncated; contPass++) {
+    const emittedSoFar = emittedParts.join("");
+    if (emittedSoFar.length >= 24000) break;
+
+    const lastLine = emittedSoFar.trimEnd().split(/\r?\n/).pop() || "";
     if (options.onThinkingProgress) {
-      await options.onThinkingProgress("检测到报告未写完，正在自动无缝补全后续章节...");
+      const hint =
+        finalCheck.reason.includes("table")
+          ? `检测到表格在「${lastLine.slice(0, 18)}」处被截断，正在自动无缝补全（第 ${contPass} 次续写）...`
+          : `检测到回答尚未写完，正在自动无缝补全后续内容（第 ${contPass} 次续写）...`;
+      await options.onThinkingProgress(hint);
     }
-    const contSys =
-      "【极简思考（30字内），直接续写正式中文正文】你是 we-can-find 多源信息分析专家。刚才的结构化报告因长度截断，只写完了前半部分。\n" +
-      `请直接从刚才中断的位置无缝补完，并完整写出至 \`## 四、可执行建议与避坑指南\` 结束（若停在表格行中间，请先补齐该行或直接从 \`${missingFrom}\` 衔接）。\n` +
-      "严禁重复已经输出的内容，保留真实 `[n]` 角标。";
-    const contUser = `【已输出的前半部分（切勿重复）】\n${emittedSoFar.slice(-2400)}\n\n【原始提问与检索证据参考】\n${userText.slice(0, 6000)}`;
+
+    const contSys = finalCheck.midLine
+      ? "【极简思考（30字内），直接从中断字符处无缝续写】你是 we-can-find 多源信息分析专家。\n" +
+        `刚才的回答因输出长度或连接限制，恰好中断在未写完的一行末尾：\`${lastLine.slice(-120)}\`。\n` +
+        "【硬性要求】：\n" +
+        "1. 直接从该中断处的下一个字符开始紧接着补写（先补齐当前未写完的表格行/句子，再写完剩余全部小节与总结）；\n" +
+        "2. 严禁重复已输出的任何文字或表头，严禁重新输出开场白，保留真实 `[n]` 引用角标。"
+      : "【极简思考（30字内），直接续写正式中文正文】你是 we-can-find 多源信息分析专家。刚才的回答尚未写完即中断。\n" +
+        (finalCheck.missingFrom
+          ? `请直接从刚才中断的位置无缝补完，完整写出至 \`## 四、可执行建议与避坑指南\` 结束（衔接 \`${finalCheck.missingFrom}\`）。\n`
+          : "请直接从刚才中断的位置无缝补齐剩余表格行、小节与总结，确保逻辑闭环完整。\n") +
+        "严禁重复已经输出的内容，保留真实 `[n]` 引用角标。";
+
+    const contUser = `【已输出的前半部分末尾（切勿重复）】\n${emittedSoFar.slice(-2800)}\n\n【本轮原始提问与核心证据参考】\n${userText.slice(0, 5500)}`;
+
     let cStarted = false;
     let cBuf = "";
-    yield "\n\n";
-    for await (const cTok of rawProviderStream(profile, contSys, contUser, null, 0.2, 8192, {
-      idleTimeoutMs: 55000,
-      totalTimeoutMs: 150000,
-      reasoningEffort: "low",
-    })) {
-      if (cStarted) {
-        yield cTok;
-        continue;
+    let cFinishReason = "";
+    let cSawEnd = true;
+    let contCharsThisPass = 0;
+
+    const emitContinuationStart = (rawStart: string): string => {
+      let deduped = trimContinuationOverlap(emittedSoFar, rawStart);
+      if (!deduped) return "";
+      if (finalCheck.midLine) {
+        // Stitch directly onto the incomplete line (e.g. "| Pin 住" + " | ...") without breaking the table!
+        if (deduped.startsWith("\n") && lastLine.trim().startsWith("|") && !lastLine.trim().endsWith("|")) {
+          deduped = deduped.replace(/^\r?\n+/, "");
+        }
+        return deduped;
       }
-      cBuf += cTok;
-      if (cBuf.includes("</think>")) {
-        const afterC = (cBuf.split("</think>").pop() || "").replace(/^[\r\n ]+/, "");
-        if (afterC) {
+      if (finalCheck.reason === "table_header_only") {
+        const clean = deduped.replace(/^\r?\n+/, "");
+        return (emittedSoFar.endsWith("\n") ? "" : "\n") + clean;
+      }
+      const sep = emittedSoFar.endsWith("\n\n") ? "" : emittedSoFar.endsWith("\n") ? "\n" : "\n\n";
+      return sep + deduped.replace(/^\r?\n+/, "");
+    };
+
+    try {
+      for await (const cTok of rawProviderStream(profile, contSys, contUser, null, 0.2, 10240, {
+        idleTimeoutMs: 55000,
+        totalTimeoutMs: 160000,
+        reasoningEffort: "low",
+        onStreamMeta: (m) => {
+          if (m.finishReason) cFinishReason = m.finishReason;
+          if (typeof m.sawStreamEnd === "boolean") cSawEnd = m.sawStreamEnd;
+        },
+      })) {
+        if (cStarted) {
+          emittedParts.push(cTok);
+          contCharsThisPass += cTok.length;
+          formalChars += cTok.length;
+          if (options.onThinkingProgress && formalChars - lastFormalNotified >= 800) {
+            lastFormalNotified = formalChars;
+            await options.onThinkingProgress(`正在自动无缝续写剩余内容（累计已输出 ${formalChars} 字）...`);
+          }
+          yield cTok;
+          continue;
+        }
+        cBuf += cTok;
+        if (cBuf.includes("</think>")) {
+          const afterC = (cBuf.split("</think>").pop() || "").replace(/^[\r\n ]+/, "");
+          if (afterC.length >= 2) {
+            cStarted = true;
+            const toYield = emitContinuationStart(afterC);
+            if (toYield) {
+              emittedParts.push(toYield);
+              contCharsThisPass += toYield.length;
+              formalChars += toYield.length;
+              yield toYield;
+            }
+            cBuf = "";
+          }
+        } else if (cBuf.length >= (finalCheck.midLine ? 24 : 80) && !looksLikeScratchpadLead(cBuf)) {
           cStarted = true;
-          yield afterC;
+          const toYield = emitContinuationStart(cBuf);
+          if (toYield) {
+            emittedParts.push(toYield);
+            contCharsThisPass += toYield.length;
+            formalChars += toYield.length;
+            yield toYield;
+          }
           cBuf = "";
         }
-      } else if (cBuf.length >= 120 && cBuf.trimStart().startsWith("## ") && !hasScratchpadMarkers(cBuf)) {
-        cStarted = true;
-        yield cBuf.trimStart();
-        cBuf = "";
       }
+      if (!cStarted && cBuf.trim()) {
+        const cleaned = (cBuf.split("</think>").pop() || "");
+        const toYield = emitContinuationStart(cleaned);
+        if (toYield) {
+          emittedParts.push(toYield);
+          contCharsThisPass += toYield.length;
+          yield toYield;
+        }
+      }
+    } catch {
+      break;
     }
-    if (!cStarted && cBuf.trim()) {
-      const cleaned = (cBuf.split("</think>").pop() || "").trimStart();
-      if (cleaned) yield cleaned;
-    }
+
+    if (contCharsThisPass < 10) break;
+    lastMeta = { finishReason: cFinishReason, sawStreamEnd: cSawEnd };
+    finalCheck = detectTruncatedMarkdown(emittedParts.join(""), {
+      finishReason: lastMeta.finishReason,
+      sawStreamEnd: lastMeta.sawStreamEnd,
+      isFourSec,
+      isFollowup: Boolean(options.isFollowup),
+    });
+  }
+
+  if (finalCheck.truncated && options.onTruncated) {
+    options.onTruncated({ reason: finalCheck.reason });
   }
 }
 
@@ -1232,6 +1527,7 @@ export async function* streamBatterySynthesis(
     mediaSummary?: string;
     visionImages?: Array<{ mime: string; b64: string }>;
     onStatus?: (msg: string) => Promise<void> | void;
+    onTruncated?: (info: { reason: string }) => void;
   } = {}
 ): AsyncGenerator<string> {
   const { textProfile, extraTextModels } = resolveRoleModels(settings);
@@ -1362,6 +1658,7 @@ export async function* streamBatterySynthesis(
         isFollowup,
         historyMessages,
         onThinkingProgress: options.onStatus,
+        onTruncated: options.onTruncated,
       })) {
         yieldedAny = true;
         yield normalizeScientificChunk(delta);
@@ -1381,6 +1678,309 @@ export async function* streamBatterySynthesis(
   }
 
   if (lastErr) {
+    if (options.onTruncated) {
+      options.onTruncated({ reason: String(lastErr instanceof Error ? lastErr.message : lastErr).slice(0, 120) });
+    }
     yield `\n\n> 生成中断：\`${String(lastErr instanceof Error ? lastErr.message : lastErr)}\`。右侧已保留搜集到的全部原文卡片。`;
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Semantic Turn Locator (Locate which follow-up turn matches a user's vague description)
+// ---------------------------------------------------------------------------
+
+export interface TurnDigestInput {
+  index: number;
+  question: string;
+  headings?: string[];
+  excerpt?: string;
+}
+
+export interface TurnLocateMatch {
+  index: number;
+  confidence: "high" | "medium" | "low";
+  reason: string;
+}
+
+export type LocateScope = "turns" | "note" | "sources" | "threads";
+
+export function normalizeLocateScope(raw: unknown): LocateScope {
+  const s = String(raw || "").trim().toLowerCase();
+  if (s === "sources" || s === "note" || s === "threads") return s;
+  return "turns";
+}
+
+export function scoreTurnsLocally(
+  query: string,
+  digests: TurnDigestInput[],
+  maxMatches = 4,
+  scope: LocateScope = "turns"
+): TurnLocateMatch[] {
+  const q = String(query || "").trim().toLowerCase();
+  if (!q || !Array.isArray(digests) || digests.length === 0) return [];
+
+  const idxMatch = q.match(/^(?:#|第|追问\s*#?)?\s*(\d{1,3})\s*(?:次|轮|条)?$/);
+  const directIdx = idxMatch ? Number(idxMatch[1]) : -1;
+
+  const tokens = Array.from(
+    new Set(
+      q
+        .split(/[\s,，。！？、;；:：/|]+/)
+        .map((t) => t.trim())
+        .filter((t) => t.length >= 1)
+    )
+  );
+  const cjk = q.replace(/[^\u4e00-\u9fff]/g, "");
+  const bigrams: string[] = [];
+  for (let i = 0; i < cjk.length - 1; i++) {
+    bigrams.push(cjk.slice(i, i + 2));
+  }
+  const uniqueBigrams = Array.from(new Set(bigrams));
+
+  const scored: Array<{ index: number; score: number; hitInQ: boolean; hitInH: boolean }> = [];
+  for (const d of digests) {
+    const idx = Number(d.index);
+    if (!Number.isInteger(idx) || idx < 0) continue;
+    const qLow = String(d.question || "").toLowerCase();
+    const hLow = (Array.isArray(d.headings) ? d.headings.join(" ") : "").toLowerCase();
+    const eLow = String(d.excerpt || "").toLowerCase();
+
+    let score = 0;
+    let hitInQ = false;
+    let hitInH = false;
+
+    if (directIdx >= 0 && idx === directIdx) {
+      score += 100;
+      hitInQ = true;
+    }
+    if (qLow.includes(q)) {
+      score += 24;
+      hitInQ = true;
+    }
+    if (hLow.includes(q)) {
+      score += 18;
+      hitInH = true;
+    }
+    if (eLow.includes(q)) {
+      score += 12;
+    }
+    for (const tk of tokens) {
+      if (tk.length < 2 && tokens.length > 1) continue;
+      if (qLow.includes(tk)) {
+        score += 6;
+        hitInQ = true;
+      }
+      if (hLow.includes(tk)) {
+        score += 4;
+        hitInH = true;
+      }
+      if (eLow.includes(tk)) {
+        score += 2.5;
+      }
+    }
+    for (const bg of uniqueBigrams) {
+      if (qLow.includes(bg)) {
+        score += 3;
+        hitInQ = true;
+      }
+      if (hLow.includes(bg)) {
+        score += 2;
+        hitInH = true;
+      }
+      if (eLow.includes(bg)) {
+        score += 1.2;
+      }
+    }
+    if (score > 0) {
+      scored.push({ index: idx, score, hitInQ, hitInH });
+    }
+  }
+
+  scored.sort((a, b) => b.score - a.score || a.index - b.index);
+  const isSourceLike = scope === "sources" || scope === "threads";
+  return scored.slice(0, Math.max(1, maxMatches)).map((item, rank) => ({
+    index: item.index,
+    confidence: item.score >= 16 || (rank === 0 && item.score >= 8) ? "high" : item.score >= 6 ? "medium" : "low",
+    reason:
+      directIdx >= 0 && item.index === directIdx
+        ? isSourceLike
+          ? `按编号直达该条原帖`
+          : `按序号直达第 ${item.index} 轮`
+        : item.hitInQ
+        ? isSourceLike
+          ? "原帖标题或来源与描述高度相关"
+          : "提问内容与描述高度相关"
+        : item.hitInH
+        ? isSourceLike
+          ? "原帖关键标签/楼层与描述相关"
+          : "该轮解答小节标题命中相关主题"
+        : isSourceLike
+        ? "原帖正文或热评包含相关观点与细节"
+        : "该轮解答正文包含相关细节",
+  }));
+}
+
+export function parseLocateTurnsJson(rawText: string, validIndices: Set<number>, maxMatches = 4): TurnLocateMatch[] {
+  const s = String(rawText || "").trim();
+  if (!s) return [];
+  const candidates: string[] = [];
+  const fenceMatch = s.match(/```(?:json)?\s*([\s\S]*?)```/i);
+  if (fenceMatch && fenceMatch[1]) candidates.push(fenceMatch[1].trim());
+  const objMatch = s.match(/\{[\s\S]*\}/);
+  if (objMatch) candidates.push(objMatch[0]);
+  const arrMatch = s.match(/\[[\s\S]*\]/);
+  if (arrMatch) candidates.push(arrMatch[0]);
+
+  let parsed: unknown = null;
+  for (const c of candidates) {
+    try {
+      parsed = JSON.parse(c);
+      break;
+    } catch {
+      // try next slice
+    }
+  }
+  if (!parsed) return [];
+
+  const list = Array.isArray(parsed)
+    ? parsed
+    : Array.isArray((parsed as { matches?: unknown }).matches)
+    ? ((parsed as { matches: unknown[] }).matches)
+    : [];
+
+  const seen = new Set<number>();
+  const out: TurnLocateMatch[] = [];
+  for (const rawItem of list) {
+    if (!rawItem || typeof rawItem !== "object") continue;
+    const rec = rawItem as Record<string, unknown>;
+    const idx = Number(rec.index);
+    if (!Number.isInteger(idx) || !validIndices.has(idx) || seen.has(idx)) continue;
+    seen.add(idx);
+    const confRaw = String(rec.confidence || "medium").toLowerCase();
+    const confidence: "high" | "medium" | "low" =
+      confRaw === "high" || confRaw === "low" ? confRaw : "medium";
+    const reason = String(rec.reason || "与您的描述语义匹配").replace(/\s+/g, " ").trim().slice(0, 120);
+    out.push({ index: idx, confidence, reason });
+    if (out.length >= Math.max(1, maxMatches)) break;
+  }
+  return out;
+}
+
+export function buildLocatePrompt(
+  query: string,
+  safeDigests: TurnDigestInput[],
+  scope: LocateScope = "turns"
+): { sysPrompt: string; userText: string; maxMatches: number } {
+  const isSourceLike = scope === "sources" || scope === "threads";
+  const maxMatches = isSourceLike ? 5 : 4;
+  const excerptBudget = isSourceLike ? 520 : 420;
+
+  const catalog = safeDigests
+    .map((d) => {
+      if (isSourceLike) {
+        const hStr =
+          Array.isArray(d.headings) && d.headings.length
+            ? `\n  元信息：${d.headings.slice(0, 6).join(" · ").slice(0, 180)}`
+            : "";
+        const eStr = d.excerpt ? `\n  正文与评论摘要：${String(d.excerpt).replace(/\s+/g, " ").slice(0, excerptBudget)}` : "";
+        return `[原帖候选 index=${d.index}]\n  标题：${String(d.question || "").slice(0, 200)}${hStr}${eStr}`;
+      }
+      const lbl =
+        scope === "note"
+          ? `笔记段落 (index=${d.index})`
+          : Number(d.index) === 0
+          ? "主报告 (index=0)"
+          : `追问 #${d.index} (index=${d.index})`;
+      const hStr =
+        Array.isArray(d.headings) && d.headings.length
+          ? `\n  小节：${d.headings.slice(0, 10).join(" / ").slice(0, 220)}`
+          : "";
+      const eStr = d.excerpt ? `\n  摘要：${String(d.excerpt).replace(/\s+/g, " ").slice(0, excerptBudget)}` : "";
+      return `[${lbl}]\n  ${scope === "note" ? "标题" : "问题"}：${String(d.question || "").slice(0, 180)}${hStr}${eStr}`;
+    })
+    .join("\n\n");
+
+  const sysPrompt = isSourceLike
+    ? "你是 we-can-find 原帖与评论语义检索助手。用户正在检索多篇原帖正文与评论楼层。\n" +
+      "请根据用户的关键词或模糊描述，从下方候选原帖中找出最匹配的 1~5 篇（按相关度从高到低排序），并在 reason 中一句话点明是原帖正文还是哪条评论/观点命中。\n" +
+      "【严格输出要求】：只输出一个合法 JSON 对象，禁止输出任何 Markdown 解释文字：\n" +
+      '{"matches":[{"index":0,"confidence":"high","reason":"一句话说明命中的正文或评论要点（40字以内）"}]}\n' +
+      '规则：index 必须严格来自候选列表中的真实整数；若完全无关返回 {"matches":[]}。'
+    : scope === "note"
+    ? "你是 we-can-find 笔记目录精准定位助手。用户正在长笔记的多轮问答或章节中回找特定内容。\n" +
+      "请根据用户的模糊描述，从下方候选目录中找出最匹配的 1~3 处（按相关度从高到低排序）。\n" +
+      "【严格输出要求】：只输出一个合法 JSON 对象，禁止输出任何 Markdown 解释文字：\n" +
+      '{"matches":[{"index":1,"confidence":"high","reason":"一句话说明命中的轮次或小节（35字以内）"}]}\n' +
+      '规则：index 必须严格来自候选列表中的真实整数；若完全无关返回 {"matches":[]}。'
+    : "你是 we-can-find 对话目录精准定位助手。用户正在回找某次多轮追问中的特定轮次。\n" +
+      "请根据用户的模糊描述，从下方候选轮次目录中找出最匹配的 1~3 个轮次（按相关度从高到低排序）。\n" +
+      "【严格输出要求】：只输出一个合法 JSON 对象，禁止输出任何 Markdown 解释文字：\n" +
+      '{"matches":[{"index":1,"confidence":"high","reason":"一句话说明为何匹配（35字以内）"}]}\n' +
+      '规则：index 必须严格来自候选列表中的真实整数；若完全无关返回 {"matches":[]}。';
+
+  const headingLabel = isSourceLike
+    ? "【候选原帖与评论目录】"
+    : scope === "note"
+    ? "【本篇笔记目录】"
+    : "【本次对话全部轮次目录】";
+  const userText = `【用户想找的内容描述】\n${query.slice(0, 300)}\n\n${headingLabel}\n${catalog}`;
+  return { sysPrompt, userText, maxMatches };
+}
+
+export async function locateConversationTurns(
+  query: string,
+  digests: TurnDigestInput[],
+  settings: NormalizedSettings,
+  scope: LocateScope = "turns"
+): Promise<{ mode: "ai" | "local_fallback"; model?: string; matches: TurnLocateMatch[]; note?: string }> {
+  const q = String(query || "").trim();
+  const safeScope = normalizeLocateScope(scope);
+  const safeDigests = (Array.isArray(digests) ? digests : [])
+    .filter((d) => d && Number.isInteger(Number(d.index)) && Number(d.index) >= 0)
+    .slice(0, 50);
+  if (!q || safeDigests.length === 0) {
+    return { mode: "local_fallback", matches: [] };
+  }
+
+  const validIndices = new Set(safeDigests.map((d) => Number(d.index)));
+  const { sysPrompt, userText, maxMatches } = buildLocatePrompt(q, safeDigests, safeScope);
+  const { rewriteProfile, textProfile } = resolveRoleModels(settings);
+  const targetProfile = rewriteProfile || textProfile;
+  if (!targetProfile) {
+    return {
+      mode: "local_fallback",
+      matches: scoreTurnsLocally(q, safeDigests, maxMatches, safeScope),
+      note: "尚未配置 AI 模型，已使用本地智能匹配",
+    };
+  }
+
+  try {
+    const raw = await invokeModelOnce(targetProfile, sysPrompt, userText, {
+      temperature: 0,
+      maxTokens: 700,
+      timeoutMs: 18000,
+      reasoningEffort: "low",
+    });
+    const aiMatches = parseLocateTurnsJson(raw, validIndices, maxMatches);
+    if (aiMatches.length > 0) {
+      return { mode: "ai", model: targetProfile.name || targetProfile.model, matches: aiMatches };
+    }
+    const localHits = scoreTurnsLocally(q, safeDigests, maxMatches, safeScope);
+    const emptyMsg =
+      safeScope === "sources" || safeScope === "threads"
+        ? "未找到与该描述明显相关的原帖或评论"
+        : "未找到与该描述明显相关的内容";
+    return {
+      mode: "ai",
+      model: targetProfile.name || targetProfile.model,
+      matches: localHits,
+      note: localHits.length ? "已结合语义与关键词为您匹配" : emptyMsg,
+    };
+  } catch {
+    return {
+      mode: "local_fallback",
+      matches: scoreTurnsLocally(q, safeDigests, maxMatches, safeScope),
+      note: "AI 定位通道暂不可用，已自动切换本地智能匹配",
+    };
   }
 }

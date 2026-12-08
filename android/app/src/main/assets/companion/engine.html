@@ -1,0 +1,16 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <title>we-can-find companion engine</title>
+</head>
+<body>
+  <script src="./chrome_shim.js"></script>
+  <script src="./background.js"></script>
+  <script>
+    if (window.AndroidEngine && typeof window.AndroidEngine.onEngineReady === "function") {
+      window.AndroidEngine.onEngineReady(window.__WCF_MANIFEST_VERSION__ || "2.1.3");
+    }
+  </script>
+</body>
+</html>

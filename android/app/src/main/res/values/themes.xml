@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.WeCanFind" parent="Theme.Material3.Light.NoActionBar">
+        <item name="colorPrimary">@color/wcf_blue</item>
+        <item name="colorSecondary">@color/wcf_teal</item>
+        <item name="android:windowBackground">@color/wcf_bg</item>
+        <item name="android:statusBarColor">@color/wcf_surface</item>
+        <item name="android:navigationBarColor">@color/wcf_bg</item>
+        <item name="android:windowLightStatusBar">true</item>
+    </style>
+</resources>

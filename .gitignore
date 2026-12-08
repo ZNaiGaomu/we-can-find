@@ -17,6 +17,7 @@ data/
 # ==============================================================================
 cf-search-all/wrangler.jsonc
 cf-search-all/public/
+.wrangler/
 cf-search-all/.wrangler/
 cf-search-all/.wrangler-cfg/
 cf-search-all/worker-configuration.d.ts
@@ -38,6 +39,31 @@ node_modules/
 *.log
 *.pem
 *.key
+
+# ==============================================================================
+# Android App Private Signing Keys, Local Paths & Build Outputs (NEVER commit!)
+# ==============================================================================
+android/.gradle/
+android/build/
+android/app/build/
+android/local.properties
+android/*.jks
+android/*.keystore
+android/keystore.properties
+android/app/src/main/assets/companion/background.js
+android/app/src/main/assets/companion/manifest.json
+*.apk
+*.aab
+
+# ==============================================================================
+# Local-First Generated Promotional Decks (keep local unless explicitly added)
+# ==============================================================================
+we-can-find-产品介绍.pdf
+we-can-find-产品介绍.pptx
+we-can-find-动画演示.html
+we-can-find-官方介绍与使用指南.html
+we-can-find-官方介绍与使用指南.pdf
+we-can-find-官方介绍与使用指南.pptx
 
 # ==============================================================================
 # Python / OS / IDE Artifacts

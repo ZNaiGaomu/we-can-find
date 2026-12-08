@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">we-can-find</string>
+    <string name="keep_alive_channel_name">检索与推演保活</string>
+    <string name="keep_alive_channel_desc">在多源并发检索或 AI 流式回答期间保持后台连接不断流，完成后自动关闭。</string>
+</resources>

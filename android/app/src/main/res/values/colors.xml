@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="wcf_bg">#F4F7FB</color>
+    <color name="wcf_surface">#FFFFFF</color>
+    <color name="wcf_ink">#132238</color>
+    <color name="wcf_blue">#2563EB</color>
+    <color name="wcf_teal">#0D9488</color>
+    <color name="wcf_emerald">#10B981</color>
+    <color name="wcf_border">#D6E2F0</color>
+</resources>

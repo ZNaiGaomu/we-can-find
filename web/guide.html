@@ -1,0 +1,2721 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>we-can-find · 产品介绍与新手使用指南</title>
+  <link id="wcf-favicon" rel="icon" type="image/png" href="" />
+  <style>
+    :root {
+      --bg: #fafafa;
+      --surface: #ffffff;
+      --subtle: #f4f4f5;
+      --subtle-2: #eef2f6;
+      --border: #e4e4e7;
+      --border-strong: #d4d4d8;
+      --ink: #111827;
+      --ink-2: #18181b;
+      --ink-body: #334155;
+      --muted: #64748b;
+      --muted-light: #94a3b8;
+      --cobalt: #2563eb;
+      --cobalt-deep: #1d4ed8;
+      --cobalt-soft: #eff6ff;
+      --emerald: #10b981;
+      --emerald-deep: #059669;
+      --emerald-soft: #ecfdf5;
+      --teal: #0d9488;
+      --amber: #f59e0b;
+      --amber-soft: #fffbeb;
+      --rose: #e11d48;
+      --rose-soft: #fff1f2;
+      --dark-bg: #0b1120;
+      --dark-card: #111a2e;
+      --dark-border: rgba(148, 163, 184, 0.18);
+      --radius-sm: 10px;
+      --radius-md: 16px;
+      --radius-lg: 22px;
+      --shadow-sm: 0 1px 3px rgba(15, 23, 42, 0.05), 0 1px 2px rgba(15, 23, 42, 0.03);
+      --shadow-md: 0 12px 32px -12px rgba(15, 23, 42, 0.10), 0 4px 12px -4px rgba(15, 23, 42, 0.05);
+      --shadow-lg: 0 24px 60px -18px rgba(15, 23, 42, 0.16), 0 8px 20px -8px rgba(15, 23, 42, 0.07);
+      --font-sans: -apple-system, BlinkMacSystemFont, "PingFang SC", "Noto Sans SC", "Microsoft YaHei", "Segoe UI", sans-serif;
+      --font-mono: "Cascadia Mono", "Consolas", "SFMono-Regular", Menlo, monospace;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+    body {
+      font-family: var(--font-sans);
+      background: var(--bg);
+      color: var(--ink);
+      line-height: 1.65;
+      -webkit-font-smoothing: antialiased;
+      overflow-x: clip;
+    }
+    a { color: inherit; }
+    button { font-family: inherit; cursor: pointer; }
+    code {
+      font-family: var(--font-mono);
+      font-size: 0.88em;
+      background: var(--subtle);
+      border: 1px solid var(--border);
+      padding: 1px 6px;
+      border-radius: 6px;
+      color: var(--ink-2);
+    }
+    .sec-dark code, .deck-slide.dark code {
+      background: rgba(255, 255, 255, 0.10);
+      border-color: rgba(148, 163, 184, 0.28);
+      color: #a7f3d0;
+    }
+
+    /* ==================== TOP NAVIGATION ==================== */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      background: rgba(250, 250, 250, 0.86);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border-bottom: 1px solid var(--border);
+    }
+    .topbar-inner {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 0 22px;
+      height: 62px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      text-decoration: none;
+      font-weight: 800;
+      font-size: 16px;
+      letter-spacing: -0.02em;
+      color: var(--ink);
+      flex-shrink: 0;
+    }
+    .brand-icon {
+      width: 30px;
+      height: 30px;
+      border-radius: 8px;
+      box-shadow: 0 3px 10px rgba(37, 99, 235, 0.25);
+      object-fit: cover;
+    }
+    .brand-badge {
+      font-size: 11px;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: 99px;
+      background: var(--subtle);
+      border: 1px solid var(--border);
+      color: var(--muted);
+    }
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .nav-links a {
+      text-decoration: none;
+      font-size: 13.5px;
+      font-weight: 500;
+      color: var(--muted);
+      padding: 6px 11px;
+      border-radius: 8px;
+      transition: all 0.16s ease;
+    }
+    .nav-links a:hover, .nav-links a.active {
+      color: var(--ink);
+      background: rgba(15, 23, 42, 0.05);
+    }
+    .nav-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      font-size: 13.5px;
+      font-weight: 600;
+      padding: 8px 15px;
+      border-radius: 10px;
+      border: 1px solid transparent;
+      text-decoration: none;
+      transition: all 0.18s ease;
+      white-space: nowrap;
+    }
+    .btn-ink {
+      background: var(--ink-2);
+      color: #ffffff;
+      box-shadow: 0 4px 12px rgba(17, 24, 39, 0.16);
+    }
+    .btn-ink:hover {
+      background: #000000;
+      transform: translateY(-1px);
+      box-shadow: 0 8px 20px rgba(17, 24, 39, 0.22);
+    }
+    .btn-prism {
+      background: linear-gradient(135deg, var(--cobalt) 0%, var(--teal) 100%);
+      color: #ffffff;
+      box-shadow: 0 6px 18px rgba(37, 99, 235, 0.28);
+    }
+    .btn-prism:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 10px 26px rgba(37, 99, 235, 0.36);
+    }
+    .btn-ghost {
+      background: var(--surface);
+      color: var(--ink-2);
+      border-color: var(--border);
+    }
+    .btn-ghost:hover {
+      border-color: var(--border-strong);
+      background: var(--subtle);
+    }
+    .btn-lg {
+      padding: 12px 22px;
+      font-size: 14.5px;
+      border-radius: 12px;
+    }
+    .scroll-progress {
+      position: absolute;
+      left: 0;
+      bottom: -1px;
+      height: 2px;
+      width: 0%;
+      background: linear-gradient(90deg, var(--cobalt), var(--emerald));
+      transition: width 0.08s linear;
+    }
+
+    /* ==================== LAYOUT HELPERS ==================== */
+    .container {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 0 22px;
+    }
+    section.sec {
+      padding: 84px 0;
+      position: relative;
+    }
+    section.sec-alt {
+      background: #ffffff;
+      border-top: 1px solid var(--border);
+      border-bottom: 1px solid var(--border);
+    }
+    section.sec-dark {
+      background: radial-gradient(circle at 82% 14%, rgba(37, 99, 235, 0.22) 0%, transparent 45%),
+                  radial-gradient(circle at 12% 85%, rgba(16, 185, 129, 0.18) 0%, transparent 48%),
+                  var(--dark-bg);
+      color: #f8fafc;
+    }
+    .sec-head {
+      max-width: 720px;
+      margin-bottom: 44px;
+    }
+    .sec-head.center {
+      margin-left: auto;
+      margin-right: auto;
+      text-align: center;
+    }
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--cobalt);
+      background: var(--cobalt-soft);
+      border: 1px solid rgba(37, 99, 235, 0.18);
+      padding: 4px 11px;
+      border-radius: 99px;
+      margin-bottom: 14px;
+    }
+    .eyebrow-emerald {
+      color: var(--emerald-deep);
+      background: var(--emerald-soft);
+      border-color: rgba(16, 185, 129, 0.24);
+    }
+    .sec-dark .eyebrow {
+      color: #6ee7b7;
+      background: rgba(16, 185, 129, 0.14);
+      border-color: rgba(52, 211, 153, 0.28);
+    }
+    .sec-title {
+      font-size: clamp(28px, 3.6vw, 40px);
+      font-weight: 800;
+      letter-spacing: -0.025em;
+      line-height: 1.2;
+      margin-bottom: 14px;
+    }
+    .sec-desc {
+      font-size: 16px;
+      color: var(--muted);
+      line-height: 1.72;
+    }
+    .sec-dark .sec-desc {
+      color: #94a3b8;
+    }
+
+    /* ==================== HERO SECTION ==================== */
+    .hero {
+      padding: 66px 0 76px;
+      position: relative;
+      background:
+        radial-gradient(ellipse 68% 48% at 50% -10%, rgba(37, 99, 235, 0.10), transparent 70%),
+        radial-gradient(ellipse 46% 40% at 86% 18%, rgba(16, 185, 129, 0.09), transparent 68%),
+        var(--bg);
+      overflow: hidden;
+    }
+    .hero-top {
+      text-align: center;
+      max-width: 860px;
+      margin: 0 auto 44px;
+    }
+    .hero-pills {
+      display: inline-flex;
+      align-items: center;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 8px;
+      margin-bottom: 22px;
+    }
+    .hero-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--ink-body);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      padding: 5px 12px;
+      border-radius: 99px;
+      box-shadow: var(--shadow-sm);
+    }
+    .live-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--emerald);
+      box-shadow: 0 0 0 4px rgba(16, 185, 129, 0.2);
+      animation: pulse 2.2s infinite;
+    }
+    @keyframes pulse {
+      0%, 100% { box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.22); }
+      50% { box-shadow: 0 0 0 7px rgba(16, 185, 129, 0.04); }
+    }
+    .hero-title {
+      font-size: clamp(36px, 5.2vw, 58px);
+      font-weight: 850;
+      letter-spacing: -0.035em;
+      line-height: 1.14;
+      color: var(--ink);
+      margin-bottom: 18px;
+    }
+    .prism-text {
+      background: linear-gradient(125deg, var(--cobalt-deep) 0%, var(--cobalt) 44%, var(--teal) 76%, var(--emerald-deep) 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+    .hero-sub {
+      font-size: clamp(15.5px, 1.8vw, 18px);
+      color: var(--muted);
+      max-width: 700px;
+      margin: 0 auto 28px;
+      line-height: 1.72;
+    }
+    .hero-cta-row {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    /* ==================== INTERACTIVE HERO WORKBENCH SIMULATOR ==================== */
+    .sim-shell {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-lg);
+      overflow: hidden;
+    }
+    .sim-topbar {
+      background: #f8fafc;
+      border-bottom: 1px solid var(--border);
+      padding: 11px 18px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .sim-dots {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+    .sim-dot { width: 10px; height: 10px; border-radius: 50%; }
+    .sim-dot.r { background: #fca5a5; }
+    .sim-dot.y { background: #fcd34d; }
+    .sim-dot.g { background: #6ee7b7; }
+    .sim-url {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 12px;
+      color: var(--muted);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      padding: 4px 12px;
+      border-radius: 99px;
+      font-family: var(--font-mono);
+    }
+    .sim-presets {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .sim-preset-btn {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--ink-body);
+      font-size: 12px;
+      font-weight: 600;
+      padding: 5px 11px;
+      border-radius: 99px;
+      transition: all 0.16s ease;
+    }
+    .sim-preset-btn:hover {
+      border-color: var(--cobalt);
+      color: var(--cobalt);
+    }
+    .sim-preset-btn.active {
+      background: var(--ink-2);
+      color: #ffffff;
+      border-color: var(--ink-2);
+    }
+    .sim-query-strip {
+      padding: 14px 20px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      flex-wrap: wrap;
+      background: #ffffff;
+    }
+    .sim-query-main {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 700;
+      font-size: 15px;
+      color: var(--ink);
+    }
+    .sim-kw-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .sim-kw-pill {
+      font-size: 11.5px;
+      font-weight: 600;
+      padding: 3px 9px;
+      border-radius: 99px;
+      background: var(--cobalt-soft);
+      color: var(--cobalt-deep);
+      border: 1px solid rgba(37, 99, 235, 0.16);
+    }
+    .sim-sources-strip {
+      padding: 10px 20px;
+      background: #fafafa;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .sim-src-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 4px 10px;
+      border-radius: 8px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--ink-body);
+      transition: all 0.25s ease;
+    }
+    .sim-src-chip.done {
+      border-color: rgba(16, 185, 129, 0.35);
+      background: var(--emerald-soft);
+      color: #065f46;
+    }
+    .sim-src-chip .cnt {
+      font-size: 11px;
+      opacity: 0.85;
+      font-family: var(--font-mono);
+    }
+    .sim-split {
+      display: grid;
+      grid-template-columns: 1.25fr 0.95fr;
+      min-height: 360px;
+    }
+    .sim-left {
+      padding: 22px 24px;
+      border-right: 1px solid var(--border);
+      background: #ffffff;
+    }
+    .sim-pane-label {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 11.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+      margin-bottom: 12px;
+    }
+    .sim-answer h4 {
+      font-size: 16px;
+      font-weight: 750;
+      color: var(--ink);
+      margin-bottom: 10px;
+    }
+    .sim-answer p {
+      font-size: 14px;
+      color: var(--ink-body);
+      margin-bottom: 10px;
+      line-height: 1.72;
+    }
+    .sim-answer ul {
+      padding-left: 18px;
+      margin-bottom: 12px;
+    }
+    .sim-answer li {
+      font-size: 13.5px;
+      color: var(--ink-body);
+      margin-bottom: 7px;
+      line-height: 1.66;
+    }
+    .cite-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      min-width: 22px;
+      height: 20px;
+      padding: 0 5px;
+      margin: 0 2px;
+      border-radius: 6px;
+      border: 1px solid rgba(37, 99, 235, 0.28);
+      background: var(--cobalt-soft);
+      color: var(--cobalt-deep);
+      vertical-align: middle;
+      transition: all 0.15s ease;
+    }
+    .cite-btn:hover, .cite-btn.active {
+      background: var(--cobalt);
+      color: #ffffff;
+      border-color: var(--cobalt);
+      transform: translateY(-1px);
+    }
+    .sim-hint {
+      margin-top: 12px;
+      font-size: 12px;
+      color: var(--emerald-deep);
+      background: var(--emerald-soft);
+      border: 1px solid rgba(16, 185, 129, 0.22);
+      padding: 7px 11px;
+      border-radius: 10px;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+    }
+    .sim-right {
+      padding: 20px;
+      background: #fafafa;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .sim-post-card {
+      background: var(--surface);
+      border: 1.5px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 14px;
+      transition: all 0.22s ease;
+    }
+    .sim-post-card.highlighted {
+      border-color: var(--cobalt);
+      background: #f8fbff;
+      box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.10);
+      transform: translateX(-2px);
+    }
+    .sim-post-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 5px;
+    }
+    .sim-post-src {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--ink-2);
+    }
+    .sim-post-id {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      padding: 1px 6px;
+      border-radius: 5px;
+      background: var(--ink-2);
+      color: #ffffff;
+    }
+    .sim-post-title {
+      font-size: 13.5px;
+      font-weight: 700;
+      color: var(--ink);
+      margin-bottom: 4px;
+      line-height: 1.4;
+    }
+    .sim-post-snippet {
+      font-size: 12.5px;
+      color: var(--muted);
+      line-height: 1.55;
+    }
+
+    /* ==================== METRICS & PAIN COMPARISON ==================== */
+    .metrics-bar {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 16px;
+      margin-top: 28px;
+    }
+    .metric-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 20px 22px;
+      box-shadow: var(--shadow-sm);
+    }
+    .metric-val {
+      font-size: 28px;
+      font-weight: 850;
+      letter-spacing: -0.03em;
+      color: var(--ink);
+      margin-bottom: 4px;
+    }
+    .metric-val .accent { color: var(--cobalt); }
+    .metric-val .accent-em { color: var(--emerald-deep); }
+    .metric-lbl {
+      font-size: 13px;
+      color: var(--muted);
+      font-weight: 500;
+    }
+
+    .compare-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 20px;
+    }
+    .cmp-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 26px;
+      box-shadow: var(--shadow-sm);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .cmp-card.featured {
+      border: 1.5px solid var(--cobalt);
+      background: linear-gradient(180deg, #f8fbff 0%, #ffffff 55%);
+      box-shadow: var(--shadow-md);
+      position: relative;
+    }
+    .cmp-tag {
+      display: inline-flex;
+      align-self: flex-start;
+      font-size: 11.5px;
+      font-weight: 700;
+      padding: 3px 10px;
+      border-radius: 99px;
+      background: var(--subtle);
+      color: var(--muted);
+    }
+    .cmp-card.featured .cmp-tag {
+      background: linear-gradient(135deg, var(--cobalt), var(--teal));
+      color: #ffffff;
+    }
+    .cmp-card h3 {
+      font-size: 19px;
+      font-weight: 800;
+      letter-spacing: -0.015em;
+    }
+    .cmp-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .cmp-list li {
+      display: flex;
+      align-items: flex-start;
+      gap: 9px;
+      font-size: 13.8px;
+      color: var(--ink-body);
+      line-height: 1.55;
+    }
+    .ico-bad {
+      color: var(--rose);
+      font-weight: 800;
+      flex-shrink: 0;
+    }
+    .ico-good {
+      color: var(--emerald-deep);
+      font-weight: 800;
+      flex-shrink: 0;
+    }
+
+    /* ==================== BENTO FEATURE GRID ==================== */
+    .bento-grid {
+      display: grid;
+      grid-template-columns: repeat(12, 1fr);
+      gap: 18px;
+    }
+    .bento-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 26px;
+      box-shadow: var(--shadow-sm);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 16px;
+      transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+    }
+    .bento-card:hover {
+      transform: translateY(-2px);
+      box-shadow: var(--shadow-md);
+      border-color: var(--border-strong);
+    }
+    .span-7 { grid-column: span 7; }
+    .span-5 { grid-column: span 5; }
+    .span-6 { grid-column: span 6; }
+    .span-4 { grid-column: span 4; }
+    .span-8 { grid-column: span 8; }
+    .span-12 { grid-column: span 12; }
+    .bento-ico {
+      width: 42px;
+      height: 42px;
+      border-radius: 12px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 20px;
+      background: var(--cobalt-soft);
+      color: var(--cobalt);
+      margin-bottom: 12px;
+    }
+    .bento-ico.em { background: var(--emerald-soft); color: var(--emerald-deep); }
+    .bento-ico.am { background: var(--amber-soft); color: #b45309; }
+    .bento-ico.ink { background: var(--ink-2); color: #ffffff; }
+    .bento-card h3 {
+      font-size: 18.5px;
+      font-weight: 800;
+      letter-spacing: -0.015em;
+      margin-bottom: 8px;
+    }
+    .bento-card p {
+      font-size: 14px;
+      color: var(--muted);
+      line-height: 1.68;
+    }
+    .chip-wall {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+      margin-top: 8px;
+    }
+    .mini-chip {
+      font-size: 12px;
+      font-weight: 600;
+      padding: 4px 10px;
+      border-radius: 8px;
+      background: var(--subtle);
+      border: 1px solid var(--border);
+      color: var(--ink-body);
+    }
+    .mini-chip.accent {
+      background: var(--cobalt-soft);
+      border-color: rgba(37, 99, 235, 0.2);
+      color: var(--cobalt-deep);
+    }
+    .mini-chip.em {
+      background: var(--emerald-soft);
+      border-color: rgba(16, 185, 129, 0.24);
+      color: #065f46;
+    }
+
+    /* ==================== SECURITY ARCHITECTURE (DARK SECTION) ==================== */
+    .arch-grid {
+      display: grid;
+      grid-template-columns: 0.92fr 1.08fr;
+      gap: 24px;
+      align-items: stretch;
+    }
+    .dark-panel {
+      background: rgba(17, 26, 46, 0.85);
+      border: 1px solid var(--dark-border);
+      border-radius: var(--radius-lg);
+      padding: 28px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+    .dark-panel.vault {
+      border-color: rgba(52, 211, 153, 0.35);
+      background: linear-gradient(160deg, rgba(16, 185, 129, 0.10) 0%, rgba(17, 26, 46, 0.92) 55%);
+    }
+    .panel-kicker {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      color: #94a3b8;
+    }
+    .status-tag {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 9px;
+      border-radius: 99px;
+    }
+    .status-tag.safe {
+      background: rgba(16, 185, 129, 0.16);
+      color: #6ee7b7;
+      border: 1px solid rgba(52, 211, 153, 0.3);
+    }
+    .status-tag.minimal {
+      background: rgba(59, 130, 246, 0.16);
+      color: #93c5fd;
+      border: 1px solid rgba(96, 165, 250, 0.3);
+    }
+    .vault-tree {
+      font-family: var(--font-mono);
+      font-size: 12.5px;
+      background: rgba(2, 6, 23, 0.68);
+      border: 1px solid rgba(148, 163, 184, 0.16);
+      border-radius: 12px;
+      padding: 16px 18px;
+      color: #e2e8f0;
+      line-height: 1.85;
+      overflow-x: auto;
+      white-space: pre;
+    }
+    .vault-tree .cm { color: #64748b; }
+    .vault-tree .enc { color: #34d399; font-weight: 700; }
+    .vault-tree .dir { color: #60a5fa; font-weight: 700; }
+    .dark-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 11px;
+    }
+    .dark-list li {
+      display: flex;
+      gap: 10px;
+      font-size: 13.8px;
+      color: #cbd5e1;
+      line-height: 1.6;
+    }
+    .dark-list strong { color: #ffffff; }
+
+    /* ==================== INTERACTIVE 5-STEP ONBOARDING WIZARD ==================== */
+    .wizard-shell {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-md);
+      overflow: hidden;
+    }
+    .wizard-progress-bar {
+      background: #f8fafc;
+      border-bottom: 1px solid var(--border);
+      padding: 14px 22px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+    .wizard-steps-nav {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      border-bottom: 1px solid var(--border);
+      background: #ffffff;
+    }
+    .wstep-btn {
+      border: none;
+      border-right: 1px solid var(--border);
+      background: transparent;
+      padding: 16px 14px;
+      text-align: left;
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      transition: background 0.16s ease;
+      position: relative;
+    }
+    .wstep-btn:last-child { border-right: none; }
+    .wstep-btn:hover { background: #fafafa; }
+    .wstep-btn.active { background: #f8fbff; }
+    .wstep-btn.active::after {
+      content: "";
+      position: absolute;
+      left: 0; right: 0; bottom: 0;
+      height: 2.5px;
+      background: linear-gradient(90deg, var(--cobalt), var(--emerald));
+    }
+    .wstep-num {
+      width: 26px;
+      height: 26px;
+      border-radius: 8px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 12px;
+      font-weight: 800;
+      background: var(--subtle);
+      color: var(--muted);
+      flex-shrink: 0;
+      margin-top: 1px;
+    }
+    .wstep-btn.active .wstep-num {
+      background: var(--cobalt);
+      color: #ffffff;
+    }
+    .wstep-btn.completed .wstep-num {
+      background: var(--emerald);
+      color: #ffffff;
+    }
+    .wstep-title {
+      font-size: 13.5px;
+      font-weight: 700;
+      color: var(--ink);
+      line-height: 1.3;
+    }
+    .wstep-sub {
+      font-size: 11.5px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+    .wizard-body {
+      padding: 30px;
+      display: grid;
+      grid-template-columns: 1.12fr 0.88fr;
+      gap: 28px;
+      align-items: start;
+    }
+    .wpanel-step-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--cobalt-deep);
+      background: var(--cobalt-soft);
+      padding: 4px 10px;
+      border-radius: 99px;
+      margin-bottom: 12px;
+    }
+    .wpanel h3 {
+      font-size: 23px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      margin-bottom: 10px;
+    }
+    .wpanel-lead {
+      font-size: 14.5px;
+      color: var(--muted);
+      margin-bottom: 18px;
+    }
+    .action-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+    .action-list li {
+      display: flex;
+      align-items: flex-start;
+      gap: 11px;
+      font-size: 14px;
+      color: var(--ink-body);
+      line-height: 1.62;
+    }
+    .action-idx {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: var(--ink-2);
+      color: #ffffff;
+      font-size: 11.5px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      margin-top: 2px;
+    }
+    .callout {
+      padding: 13px 15px;
+      border-radius: 12px;
+      font-size: 13px;
+      line-height: 1.6;
+      border: 1px solid var(--border);
+      background: var(--subtle);
+      color: var(--ink-body);
+    }
+    .callout.warn {
+      background: var(--amber-soft);
+      border-color: #fde68a;
+      color: #78350f;
+    }
+    .callout.ok {
+      background: var(--emerald-soft);
+      border-color: #a7f3d0;
+      color: #065f46;
+    }
+    .wizard-visual {
+      background: #fafafa;
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 20px;
+    }
+    .wizard-foot {
+      padding: 16px 30px;
+      background: #f8fafc;
+      border-top: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .check-done-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13.5px;
+      font-weight: 600;
+      color: var(--ink-2);
+      cursor: pointer;
+      user-select: none;
+    }
+    .check-done-label input {
+      width: 17px;
+      height: 17px;
+      accent-color: var(--emerald);
+      cursor: pointer;
+    }
+
+    /* ==================== 3-MODE FOLLOWUP + SCENARIOS ==================== */
+    .mode-tabs {
+      display: inline-flex;
+      background: var(--subtle);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 4px;
+      gap: 4px;
+      margin-bottom: 24px;
+      flex-wrap: wrap;
+    }
+    .mode-tab {
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      font-size: 13.5px;
+      font-weight: 700;
+      padding: 8px 16px;
+      border-radius: 9px;
+      transition: all 0.16s ease;
+    }
+    .mode-tab.active {
+      background: var(--surface);
+      color: var(--ink);
+      box-shadow: var(--shadow-sm);
+    }
+    .mode-stage {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 28px;
+      box-shadow: var(--shadow-sm);
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 26px;
+      align-items: center;
+    }
+    .flow-diagram {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .flow-node {
+      background: #fafafa;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 13px 16px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .flow-node.accent {
+      background: var(--cobalt-soft);
+      border-color: rgba(37, 99, 235, 0.28);
+    }
+    .flow-node.em {
+      background: var(--emerald-soft);
+      border-color: rgba(16, 185, 129, 0.28);
+    }
+    .flow-arrow {
+      text-align: center;
+      color: var(--muted-light);
+      font-size: 14px;
+      font-weight: 700;
+      line-height: 1;
+    }
+
+    /* ==================== SCENARIO CARDS ==================== */
+    .scenarios-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 18px;
+    }
+    .sc-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 24px;
+      box-shadow: var(--shadow-sm);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .sc-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .sc-title {
+      font-size: 17.5px;
+      font-weight: 800;
+    }
+    .sc-prompt {
+      font-size: 13px;
+      font-family: var(--font-mono);
+      background: #f8fafc;
+      border: 1px dashed var(--border-strong);
+      border-radius: 10px;
+      padding: 10px 12px;
+      color: var(--ink-2);
+    }
+
+    /* ==================== ECOSYSTEM & DEPLOYMENT ==================== */
+    .eco-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 18px;
+    }
+    .eco-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 24px;
+      box-shadow: var(--shadow-sm);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .eco-card.highlight {
+      border-color: var(--emerald);
+      background: linear-gradient(180deg, #f2fdf8 0%, #ffffff 42%);
+    }
+
+    /* ==================== FAQ ACCORDION ==================== */
+    .faq-list {
+      max-width: 860px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .faq-item {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      overflow: hidden;
+      transition: border-color 0.16s ease;
+    }
+    .faq-item.open {
+      border-color: var(--cobalt);
+      box-shadow: var(--shadow-sm);
+    }
+    .faq-q {
+      width: 100%;
+      border: none;
+      background: transparent;
+      padding: 17px 20px;
+      text-align: left;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--ink);
+    }
+    .faq-q .chev {
+      font-size: 16px;
+      color: var(--muted);
+      transition: transform 0.2s ease;
+      flex-shrink: 0;
+    }
+    .faq-item.open .faq-q .chev {
+      transform: rotate(45deg);
+      color: var(--cobalt);
+    }
+    .faq-a {
+      display: none;
+      padding: 0 20px 18px;
+      font-size: 14px;
+      color: var(--ink-body);
+      line-height: 1.72;
+      border-top: 1px solid var(--subtle);
+      padding-top: 14px;
+    }
+    .faq-item.open .faq-a { display: block; }
+
+    /* ==================== FOOTER CTA ==================== */
+    .footer-cta {
+      padding: 64px 0 72px;
+    }
+    .cta-box {
+      background: radial-gradient(circle at 86% 18%, rgba(37, 99, 235, 0.34), transparent 52%),
+                  radial-gradient(circle at 12% 88%, rgba(16, 185, 129, 0.28), transparent 48%),
+                  var(--dark-bg);
+      color: #ffffff;
+      border-radius: 26px;
+      padding: 48px 40px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 28px;
+      flex-wrap: wrap;
+      box-shadow: var(--shadow-lg);
+    }
+    .cta-box h2 {
+      font-size: clamp(24px, 3vw, 34px);
+      font-weight: 850;
+      letter-spacing: -0.025em;
+      margin-bottom: 10px;
+    }
+    .cta-box p {
+      color: #cbd5e1;
+      max-width: 560px;
+      font-size: 15px;
+    }
+
+    /* ==================== BUILT-IN 16:9 SLIDE PRESENTATION MODE ==================== */
+    .deck-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 999;
+      background: #090d16;
+      color: #f8fafc;
+      display: none;
+      flex-direction: column;
+    }
+    .deck-overlay.active { display: flex; }
+    .deck-bar {
+      height: 54px;
+      padding: 0 20px;
+      border-bottom: 1px solid rgba(148, 163, 184, 0.16);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      background: rgba(11, 17, 32, 0.92);
+      flex-shrink: 0;
+    }
+    .deck-stage-wrap {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 18px 24px;
+      overflow: hidden;
+      position: relative;
+    }
+    .deck-slide {
+      width: min(100%, calc((100vh - 150px) * 16 / 9));
+      aspect-ratio: 16 / 9;
+      background: #ffffff;
+      color: var(--ink);
+      border-radius: 18px;
+      box-shadow: 0 28px 80px rgba(0, 0, 0, 0.55);
+      padding: clamp(24px, 3.2vw, 48px);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      overflow: hidden;
+      position: relative;
+    }
+    .deck-slide.dark {
+      background: radial-gradient(circle at 84% 16%, rgba(37, 99, 235, 0.30), transparent 46%),
+                  radial-gradient(circle at 12% 88%, rgba(16, 185, 129, 0.24), transparent 46%),
+                  #0b1120;
+      color: #f8fafc;
+    }
+    .deck-slide-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--muted);
+    }
+    .deck-slide.dark .deck-slide-head { color: #94a3b8; }
+    .deck-slide-body {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      padding: 12px 0;
+      overflow: hidden;
+    }
+    .deck-slide-title {
+      font-size: clamp(22px, 2.7vw, 36px);
+      font-weight: 850;
+      letter-spacing: -0.025em;
+      line-height: 1.2;
+      margin-bottom: 10px;
+    }
+    .deck-slide-sub {
+      font-size: clamp(13px, 1.35vw, 16px);
+      color: var(--muted);
+      margin-bottom: 18px;
+    }
+    .deck-slide.dark .deck-slide-sub { color: #94a3b8; }
+    .deck-cards {
+      display: grid;
+      gap: 12px;
+    }
+    .deck-cards.c2 { grid-template-columns: repeat(2, 1fr); }
+    .deck-cards.c3 { grid-template-columns: repeat(3, 1fr); }
+    .deck-cards.c4 { grid-template-columns: repeat(4, 1fr); }
+    .dcard {
+      background: #fafafa;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px 16px;
+    }
+    .deck-slide.dark .dcard {
+      background: rgba(255, 255, 255, 0.05);
+      border-color: rgba(148, 163, 184, 0.2);
+    }
+    .dcard h4 {
+      font-size: clamp(13px, 1.2vw, 15.5px);
+      font-weight: 800;
+      margin-bottom: 5px;
+    }
+    .dcard p, .dcard li {
+      font-size: clamp(11.5px, 1.02vw, 13px);
+      color: var(--muted);
+      line-height: 1.52;
+    }
+    .deck-slide.dark .dcard p, .deck-slide.dark .dcard li { color: #cbd5e1; }
+    .deck-rail {
+      height: 62px;
+      padding: 0 20px;
+      border-top: 1px solid rgba(148, 163, 184, 0.16);
+      background: rgba(11, 17, 32, 0.96);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      flex-shrink: 0;
+    }
+    .deck-dots {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      overflow-x: auto;
+      padding: 4px 0;
+    }
+    .deck-pill {
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      background: rgba(255, 255, 255, 0.06);
+      color: #cbd5e1;
+      font-size: 11.5px;
+      font-weight: 700;
+      padding: 5px 10px;
+      border-radius: 8px;
+      white-space: nowrap;
+    }
+    .deck-pill.active {
+      background: linear-gradient(135deg, var(--cobalt), var(--teal));
+      border-color: transparent;
+      color: #ffffff;
+    }
+
+    /* ==================== RESPONSIVE ==================== */
+    @media (max-width: 980px) {
+      .nav-links { display: none; }
+      .sim-split, .arch-grid, .wizard-body, .mode-stage { grid-template-columns: 1fr; }
+      .sim-left { border-right: none; border-bottom: 1px solid var(--border); }
+      .metrics-bar { grid-template-columns: repeat(2, 1fr); }
+      .compare-grid, .eco-grid, .scenarios-grid { grid-template-columns: 1fr; }
+      .span-7, .span-5, .span-6, .span-4, .span-8, .span-12 { grid-column: span 12; }
+      .wizard-steps-nav { grid-template-columns: 1fr; }
+      .wstep-btn { border-right: none; border-bottom: 1px solid var(--border); }
+    }
+    @media (max-width: 600px) {
+      .topbar-inner { padding: 0 14px; }
+      .brand-badge { display: none; }
+      .btn-deck-label { display: none; }
+      .metrics-bar { grid-template-columns: 1fr; }
+      section.sec { padding: 56px 0; }
+      .cta-box { padding: 32px 22px; }
+      .wizard-body { padding: 20px; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ==================== STICKY HEADER ==================== -->
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a href="#top" class="brand">
+        <img class="brand-icon" data-brand-icon alt="we-can-find icon" />
+        <span>we-can-find</span>
+        <span class="brand-badge">v5.36 · 新手指南</span>
+      </a>
+      <nav class="nav-links" aria-label="主导航">
+        <a href="#why">核心优势</a>
+        <a href="#features">六大引擎</a>
+        <a href="#security">本地隐私</a>
+        <a href="#guide">5 步上手</a>
+        <a href="#workflow">知识闭环</a>
+        <a href="#ecosystem">全端与部署</a>
+        <a href="#faq">FAQ</a>
+      </nav>
+      <div class="nav-actions">
+        <button type="button" id="btn-open-deck" class="btn btn-ghost" title="切换 16:9 交互式幻灯片放映模式">
+          <span>🎬</span><span class="btn-deck-label">幻灯放映</span>
+        </button>
+        <a href="https://we-can-find.gaomuxipian.com" target="_blank" rel="noopener" class="btn btn-ink">立即打开 ↗</a>
+      </div>
+    </div>
+    <div id="scroll-progress" class="scroll-progress"></div>
+  </header>
+
+  <!-- ==================== HERO & INTERACTIVE SIMULATOR ==================== -->
+  <main id="top">
+    <section class="hero">
+      <div class="container">
+        <div class="hero-top">
+          <div class="hero-pills">
+            <span class="hero-pill"><span class="live-dot"></span> 在线零部署即用</span>
+            <span class="hero-pill">Local-First · AES-256-GCM</span>
+            <span class="hero-pill">Web v5.36 · 伴侣 v2.1.4 · Android v1.0.2</span>
+          </div>
+          <h1 class="hero-title">
+            添加任何来源，<br /><span class="prism-text">搜索任何信息。</span>
+          </h1>
+          <p class="hero-sub">
+            新一代 <strong>Local-First 多源信息并发检索与 AI 深度综合工作台</strong>。打通知乎、小红书、B站、YouTube、Reddit、小木虫与任意自定义网站；每一条 AI 结论都带可点击 <code>[n]</code> 原帖溯源，所有密钥、Cookie 与个人笔记 100% 加密保存在你自己的本地文件夹中。
+          </p>
+          <div class="hero-cta-row">
+            <a href="https://we-can-find.gaomuxipian.com" target="_blank" rel="noopener" class="btn btn-prism btn-lg">打开在线工作台 ↗</a>
+            <a href="#guide" class="btn btn-ghost btn-lg">5 分钟新手教程 ↓</a>
+            <button type="button" id="btn-hero-deck" class="btn btn-ghost btn-lg">🎬 播放 14 页 PPT 演示</button>
+          </div>
+        </div>
+
+        <!-- LIVE INTERACTIVE WORKBENCH SIMULATOR -->
+        <div class="sim-shell" aria-label="交互式双栏工作台体验">
+          <div class="sim-topbar">
+            <div style="display:flex;align-items:center;gap:12px;">
+              <div class="sim-dots"><span class="sim-dot r"></span><span class="sim-dot y"></span><span class="sim-dot g"></span></div>
+              <span class="sim-url">🔒 we-can-find.gaomuxipian.com · 交互体验</span>
+            </div>
+            <div class="sim-presets" role="tablist" aria-label="切换体验场景">
+              <button type="button" class="sim-preset-btn active" data-sim="battery">🔬 科研排错</button>
+              <button type="button" class="sim-preset-btn" data-sim="dev">💻 工程选型</button>
+              <button type="button" class="sim-preset-btn" data-sim="camera">📷 消费避坑</button>
+            </div>
+          </div>
+
+          <div class="sim-query-strip">
+            <div class="sim-query-main">
+              <span style="color:var(--cobalt);">Q</span>
+              <span id="sim-question">实验室装纽扣电池老是微短路怎么排查？有哪些高赞实操经验？</span>
+            </div>
+            <div id="sim-kws" class="sim-kw-row"></div>
+          </div>
+
+          <div id="sim-sources-strip" class="sim-sources-strip"></div>
+
+          <div class="sim-split">
+            <div class="sim-left">
+              <div class="sim-pane-label">
+                <span>AI 深度综合解答 · 多源交叉核验</span>
+                <span style="color:var(--emerald-deep);">● 已关联真实原帖</span>
+              </div>
+              <div id="sim-answer" class="sim-answer"></div>
+              <div class="sim-hint">💡 试试点击上方任意蓝色 <strong>[1] [2] [3]</strong> 引用角标，右侧将立即高亮定位对应原帖与热评！</div>
+            </div>
+            <div class="sim-right">
+              <div class="sim-pane-label">
+                <span>各源检索原帖与评论记录</span>
+                <span id="sim-post-count">3 篇精选溯源</span>
+              </div>
+              <div id="sim-posts"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- KEY METRICS -->
+        <div class="metrics-bar">
+          <div class="metric-card">
+            <div class="metric-val"><span class="accent-em">0</span> 云端密钥</div>
+            <div class="metric-lbl">服务端仅存加盐密码哈希，API Key / Cookie / 笔记全落盘本机</div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-val"><span class="accent">7+</span> 任意源</div>
+            <div class="metric-lbl">深度适配主流图文与视频平台，支持自由添加任何论坛与文档站</div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-val">140K<span class="accent">+</span></div>
+            <div class="metric-lbl">动态自适应超长上下文，多模型专长协同 + 三级静默降级不断流</div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-val">全端<span class="accent-em">互通</span></div>
+            <div class="metric-lbl">桌面 Web + 开源伴侣 v2.1.4 + Android v1.0.2（仅 2.4MB）ZIP 智能同步</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== SECTION 1: WHY WE-CAN-FIND ==================== -->
+    <section id="why" class="sec sec-alt">
+      <div class="container">
+        <div class="sec-head">
+          <span class="eyebrow">01 · 痛点与破局</span>
+          <h2 class="sec-title">查资料最耗时间的，从来不是「搜不到」</h2>
+          <p class="sec-desc">真正拖慢研究与决策效率的，是在 6 个 App 之间来回切标签页、在广告软文里翻真实评论、面对 AI 看似顺畅却无从查证的「自信胡说」，以及不敢把私有笔记与 API Key 交给陌生云端。</p>
+        </div>
+
+        <div class="compare-grid">
+          <div class="cmp-card">
+            <span class="cmp-tag">传统多平台手动搜索</span>
+            <h3>碎片低效，高赞干货藏太深</h3>
+            <ul class="cmp-list">
+              <li><span class="ico-bad">✕</span> 知乎、小红书、B站、Reddit 来回切换，重复输入中英文关键词</li>
+              <li><span class="ico-bad">✕</span> 真正有价值的经验往往藏在评论区第 20 楼或视频字幕中</li>
+              <li><span class="ico-bad">✕</span> 开 30 个标签页看完就忘，难以沉淀成可复用的结构化笔记</li>
+            </ul>
+          </div>
+
+          <div class="cmp-card">
+            <span class="cmp-tag">通用 AI 搜索 / 聊天助手</span>
+            <h3>黑盒幻觉，且受限于围墙花园</h3>
+            <ul class="cmp-list">
+              <li><span class="ico-bad">✕</span> 抓不到需登录的垂直社区、小红书正文与长视频字幕评论</li>
+              <li><span class="ico-bad">✕</span> 结论常夹杂编造细节，缺少逐句可核验的原帖楼层与作者出处</li>
+              <li><span class="ico-bad">✕</span> 历史对话、个人资料和 API 密钥托管在第三方服务器，迁移困难</li>
+            </ul>
+          </div>
+
+          <div class="cmp-card featured">
+            <span class="cmp-tag">✦ we-can-find 破局方案</span>
+            <h3>一问并发全网，句句可溯，数据归己</h3>
+            <ul class="cmp-list">
+              <li><span class="ico-good">✓</span> <strong>任意源并发助采</strong>：智能中英文改写 + 均衡配额调度，连正文、字幕与热评一起抓取</li>
+              <li><span class="ico-good">✓</span> <strong>双栏 <code>[n]</code> 精准溯源</strong>：左看综合研报，右核每一条真实原帖，点击角标秒级定位</li>
+              <li><span class="ico-good">✓</span> <strong>Local-First 绝对私密</strong>：<code>AES-256-GCM</code> 加密落盘你自己的本机文件夹，永不泄露</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== SECTION 2: 6 CORE ENGINES BENTO ==================== -->
+    <section id="features" class="sec">
+      <div class="container">
+        <div class="sec-head">
+          <span class="eyebrow">02 · 核心能力全景</span>
+          <h2 class="sec-title">六大核心引擎，覆盖「检索 → 核验 → 沉淀 → 输出」全链路</h2>
+          <p class="sec-desc">从多源并发抓取到多模型协同推演，再到长对话 AI 语义定位、高清 PDF 导出与移动端同步，每一个细节都围绕真实高频研究场景打磨。</p>
+        </div>
+
+        <div class="bento-grid">
+          <div class="bento-card span-7">
+            <div>
+              <div class="bento-ico">🌐</div>
+              <h3>① 任意来源并发检索引擎 + 开源伴侣 v2.1.4</h3>
+              <p>深度适配知乎、小红书、B站、YouTube、Reddit、小木虫与 NotebookLM，更可自由添加<strong>任意网站、技术文档、垂直论坛或本地 MCP 工具</strong>。伴侣扩展仅 3 个可读明文文件（无混淆、零遥测），支持一键采集个人登录态，并在最小化后台窗口静默助采需登录与 JS 渲染页面，抓完即关不打扰主浏览。</p>
+            </div>
+            <div class="chip-wall">
+              <span class="mini-chip accent">中英文智能改写</span>
+              <span class="mini-chip accent">单源采集数量无上限</span>
+              <span class="mini-chip">严格 URL 去重</span>
+              <span class="mini-chip">噪声过滤与分档排序</span>
+              <span class="mini-chip em">视频简介/字幕/热评补全</span>
+            </div>
+          </div>
+
+          <div class="bento-card span-5">
+            <div>
+              <div class="bento-ico em">🤖</div>
+              <h3>② 多模型专长协同与超长上下文</h3>
+              <p>无缝接入 OpenAI 兼容协议（DeepSeek / GPT-4o / Claude / 硅基流动）、Google Gemini 原生接口与本机 Ollama。开启「多模型协同」后，图片/视频自动路由给<strong>视觉模型</strong>识图解析，推理与综合交由<strong>文本主力模型</strong>（多文本模型更自动交叉比对分歧点）。</p>
+            </div>
+            <div class="chip-wall">
+              <span class="mini-chip em">一键拉取上游模型列表</span>
+              <span class="mini-chip">最高 1M 窗口自适应</span>
+              <span class="mini-chip">三级超限静默降级</span>
+              <span class="mini-chip">防假死看门狗 & 一键续写</span>
+            </div>
+          </div>
+
+          <div class="bento-card span-6">
+            <div>
+              <div class="bento-ico">📑</div>
+              <h3>③ 问答双栏工作台 · 两级目录与 ✨ AI 语义定位</h3>
+              <p>左栏堆叠式多轮解答（前序回答永不覆盖），支持 Markdown、KaTeX 科学公式及<strong>不限数量与大小</strong>的截图/PDF/表格/视频上传；右栏支持拖拽调宽、一键收起。聊了 20 轮也不迷路——内置顶部阅读进度条、两级目录与 <strong>✨ AI 找</strong> 语义定位，支持在回答、原帖与笔记中凭模糊印象秒级定位段落或楼层。</p>
+            </div>
+            <div class="chip-wall">
+              <span class="mini-chip accent">后台任务横幅随时切页</span>
+              <span class="mini-chip">追问可选「重搜新帖」</span>
+              <span class="mini-chip">支持 @作者 / #编号 搜索</span>
+            </div>
+          </div>
+
+          <div class="bento-card span-6">
+            <div>
+              <div class="bento-ico am">📄</div>
+              <h3>④ 自研零依赖 150 DPI 高清 PDF 与全域导出</h3>
+              <p>内置完全自托管的 <code>pdf_export.js</code> 渲染引擎，不依赖任何第三方云服务或弹窗打印，在桌面浏览器、手机网页及 Android WebView 中均可离线一键将完整多轮报告、我的笔记、已存原帖或历史记录排版生成标准 ISO PDF 1.4 文档；同时支持 Markdown (<code>.md</code>) 与可分享笔记包 (<code>.ebnote.json</code>)。</p>
+            </div>
+            <div class="chip-wall">
+              <span class="mini-chip">A4 150 DPI 矢量级清晰</span>
+              <span class="mini-chip">表格 / 代码块 / 角标完美排版</span>
+              <span class="mini-chip em">支持离线 & 移动端直出</span>
+            </div>
+          </div>
+
+          <div class="bento-card span-5">
+            <div>
+              <div class="bento-ico ink">📚</div>
+              <h3>⑤ 已存原帖库 + 我的笔记簿 + 历史抽屉</h3>
+              <p>每一次有价值的发现都不再流失。支持粘贴单帖链接直接提取楼层入库、一键智能去重、批量带入工作台深挖、分类管理与个人批注，形成会持续生长的个人知识资产库。</p>
+            </div>
+            <div class="chip-wall">
+              <span class="mini-chip">单链接直采入库</span>
+              <span class="mini-chip">星标保护 & 清理未收藏</span>
+              <span class="mini-chip accent">导入/导出 .ebnote.json</span>
+            </div>
+          </div>
+
+          <div class="bento-card span-7">
+            <div>
+              <div class="bento-ico em">📱</div>
+              <h3>⑥ Android 原生轻壳客户端 v1.0.2 & 跨设备智能同步</h3>
+              <p>原生 Kotlin + WebView 打造（R8 瘦身后仅约 <strong>2.4 MB</strong>），无需另外安装扩展——内置与桌面伴侣同源的安卓助采引擎（无 CORS OkHttp 代理 + 桌面视口隐藏 WebView 池）。通过 Android SAF 直连手机真实文件夹，目录结构与电脑 100% 一致，支持硬件指纹快捷解锁、前台保活、验证码人工接管，以及 <strong>.zip 存档包一键导出与智能去重合并导入</strong>。</p>
+            </div>
+            <div class="chip-wall">
+              <span class="mini-chip em">BiometricPrompt 硬件指纹解锁</span>
+              <span class="mini-chip">拦截 App 跳转 & 二维码存相册</span>
+              <span class="mini-chip accent">兼容 Syncthing / 坚果云同步</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== SECTION 3: LOCAL-FIRST SECURITY ARCHITECTURE ==================== -->
+    <section id="security" class="sec sec-dark">
+      <div class="container">
+        <div class="sec-head">
+          <span class="eyebrow">03 · LOCAL-FIRST 安全与隐私架构</span>
+          <h2 class="sec-title">即使使用在线托管版，你的密钥与知识依然 100% 归你所有</h2>
+          <p class="sec-desc">我们从底层架构彻底杜绝「站长偷看数据」或「云端泄密」的可能：服务端只负责极简身份认证与无状态流式转发，你的全部隐私资产从未写入云端数据库。</p>
+        </div>
+
+        <div class="arch-grid">
+          <div class="dark-panel">
+            <div class="panel-kicker">
+              <span>☁ 边缘服务端 · CLOUDFLARE WORKERS + D1</span>
+              <span class="status-tag minimal">极简无状态</span>
+            </div>
+            <h3 style="font-size:20px;font-weight:800;">云端只存 2 样东西，其余一律不留痕</h3>
+            <ul class="dark-list">
+              <li><span>🔹</span><div><strong>D1 数据库仅存：</strong>你的用户名 + 加盐 PBKDF2 密码哈希，用于验证登录身份。</div></li>
+              <li><span>🔹</span><div><strong>永不持久化：</strong>AI API Key、平台 Cookie、检索历史、原帖库、个人笔记与运行日志<strong>零云端存储</strong>。</div></li>
+              <li><span>🔹</span><div><strong>无状态边缘转发：</strong>Worker 仅在单次请求中转发至你指定的 AI 接口或公开数据源，流式返回后内存即释放。</div></li>
+              <li><span>🔹</span><div><strong>零遥测可审计：</strong>前端、Worker 与伴侣扩展均无任何第三方统计埋点或数据上报代码。</div></li>
+            </ul>
+          </div>
+
+          <div class="dark-panel vault">
+            <div class="panel-kicker">
+              <span>🔐 用户本机文件夹 · LOCALVAULT (AES-256-GCM)</span>
+              <span class="status-tag safe">端到端本地加密</span>
+            </div>
+            <h3 style="font-size:20px;font-weight:800;">你的本地目录结构（桌面与手机 100% 一致）</h3>
+            <div class="vault-tree"><span class="dir">📁 My-WeCanFind-Vault/</span>          <span class="cm"># 由你自由选择的本地文件夹</span>
+├── <span class="enc">account_config.enc.json</span>    <span class="cm"># AI 模型 API Keys &amp; 数据源配置 (AES-256-GCM)</span>
+├── <span class="enc">auth_sessions.enc.json</span>     <span class="cm"># 各平台个人 Cookie 登录态 (AES-256-GCM)</span>
+├── vault_meta.json            <span class="cm"># 账号归属校验，严格防止多账号串库</span>
+├── <span class="dir">search_history/</span>            <span class="cm"># 检索历史索引与完整对话记录 (.md)</span>
+├── <span class="dir">saved_threads/</span>             <span class="cm"># 已收录原帖正文与完整评论楼层</span>
+├── <span class="dir">lab_notes/</span>                 <span class="cm"># 我的笔记簿正文 (.md) 与溯源索引</span>
+└── <span class="dir">logs/</span>                      <span class="cm"># 按日归档的本地运行诊断日志 (.log)</span></div>
+            <div style="font-size:13px;color:#a7f3d0;line-height:1.6;">
+              🛡 <strong>二次密码机制：</strong>使用 <code>PBKDF2-SHA256 (100,000 次迭代)</code> 在浏览器本地派生 256 位密钥，二次密码仅驻留当前页面内存、从不发往服务器，刷新即清空（Android 端可选硬件级指纹快捷解锁）。
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== SECTION 4: INTERACTIVE 5-STEP NEW-USER GUIDE ==================== -->
+    <section id="guide" class="sec sec-alt">
+      <div class="container">
+        <div class="sec-head">
+          <span class="eyebrow eyebrow-emerald">04 · 新手全流程使用说明</span>
+          <h2 class="sec-title">5 分钟完成首次配置，配好一次长期畅用</h2>
+          <p class="sec-desc">按顺序点击下方 5 个步骤即可完成上手。每完成一步可勾选左下角「标记本步已完成」，进度会自动保存在你的浏览器中。</p>
+        </div>
+
+        <div class="wizard-shell">
+          <div class="wizard-progress-bar">
+            <div style="display:flex;align-items:center;gap:10px;font-size:13.5px;font-weight:700;">
+              <span>🧭 新手上路进度</span>
+              <span id="wiz-progress-badge" class="mini-chip em">已完成 0 / 5 步</span>
+            </div>
+            <div style="display:flex;align-items:center;gap:10px;">
+              <div style="width:160px;height:7px;background:var(--border);border-radius:99px;overflow:hidden;">
+                <div id="wiz-progress-fill" style="height:100%;width:0%;background:linear-gradient(90deg,var(--cobalt),var(--emerald));transition:width 0.25s ease;"></div>
+              </div>
+              <button type="button" id="btn-wiz-reset" class="btn btn-ghost" style="padding:4px 10px;font-size:12px;">重置勾选</button>
+            </div>
+          </div>
+
+          <div class="wizard-steps-nav" role="tablist">
+            <button type="button" class="wstep-btn active" data-step="0">
+              <span class="wstep-num">1</span>
+              <div><div class="wstep-title">注册与双密码</div><div class="wstep-sub">登录锁 + 本地加密锁</div></div>
+            </button>
+            <button type="button" class="wstep-btn" data-step="1">
+              <span class="wstep-num">2</span>
+              <div><div class="wstep-title">绑定本地文件夹</div><div class="wstep-sub">开启 LocalVault 落盘</div></div>
+            </button>
+            <button type="button" class="wstep-btn" data-step="2">
+              <span class="wstep-num">3</span>
+              <div><div class="wstep-title">配置 AI 模型</div><div class="wstep-sub">单模型或多模型协同</div></div>
+            </button>
+            <button type="button" class="wstep-btn" data-step="3">
+              <span class="wstep-num">4</span>
+              <div><div class="wstep-title">装伴侣 & 接数据源</div><div class="wstep-sub">两步同步个人登录态</div></div>
+            </button>
+            <button type="button" class="wstep-btn" data-step="4">
+              <span class="wstep-num">5</span>
+              <div><div class="wstep-title">检索、追问与导出</div><div class="wstep-sub">沉淀个人知识库</div></div>
+            </button>
+          </div>
+
+          <div id="wizard-body" class="wizard-body"></div>
+
+          <div class="wizard-foot">
+            <label class="check-done-label">
+              <input type="checkbox" id="chk-step-done" />
+              <span>我已完成当前步骤</span>
+            </label>
+            <div style="display:flex;gap:10px;">
+              <button type="button" id="btn-wiz-prev" class="btn btn-ghost">← 上一步</button>
+              <button type="button" id="btn-wiz-next" class="btn btn-ink">下一步 →</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== SECTION 5: 3-MODE FOLLOW-UP & KNOWLEDGE LOOP ==================== -->
+    <section id="workflow" class="sec">
+      <div class="container">
+        <div class="sec-head">
+          <span class="eyebrow">05 · 知识沉淀与三模式追问</span>
+          <h2 class="sec-title">查完不是终点，而是个人知识库持续生长的起点</h2>
+          <p class="sec-desc">在「我的笔记」与「已存原帖」之间，we-can-find 设计了独创的三模式持续追问闭环，让旧资料随时焕发新洞见。</p>
+        </div>
+
+        <div class="mode-tabs" role="tablist">
+          <button type="button" class="mode-tab active" data-mode="a">Mode A · 笔记内原地追问</button>
+          <button type="button" class="mode-tab" data-mode="b">Mode B · 带入工作台联动回写</button>
+          <button type="button" class="mode-tab" data-mode="c">Mode C · 多篇笔记联合综合分析</button>
+        </div>
+
+        <div id="mode-stage" class="mode-stage"></div>
+      </div>
+    </section>
+
+    <!-- ==================== SECTION 6: REAL-WORLD SCENARIOS ==================== -->
+    <section class="sec sec-alt">
+      <div class="container">
+        <div class="sec-head">
+          <span class="eyebrow">06 · 高频实战场景</span>
+          <h2 class="sec-title">四类最受欢迎的日常工作流</h2>
+          <p class="sec-desc">无论你是做实验写论文、排查复杂线上 Bug，还是做真实口碑调研与专题研报，都可以配一套自己的专属来源组合。</p>
+        </div>
+
+        <div class="scenarios-grid">
+          <div class="sc-card">
+            <div class="sc-head">
+              <div class="sc-title">🔬 学术科研与实验排错</div>
+              <span class="mini-chip accent">推荐：小木虫 + 知乎 + Reddit + YouTube</span>
+            </div>
+            <p class="sec-desc" style="font-size:14px;">直接粘贴实验报错图表或电化学曲线截图，多模型视觉识别后并发检索海内外科研社区实操经验与视频教学字幕。</p>
+            <div class="sc-prompt">「附上这张 EIS 阻抗谱截图，对比小木虫和 Reddit 经验，分析低频区异常翘尾的常见原因并给出排查清单」</div>
+            <div style="font-size:12.5px;color:var(--emerald-deep);font-weight:600;">✓ 产出：带 LaTeX 公式与原帖溯源的实验排错笔记 + A4 高清 PDF</div>
+          </div>
+
+          <div class="sc-card">
+            <div class="sc-head">
+              <div class="sc-title">💻 工程技术选型与排障</div>
+              <span class="mini-chip accent">推荐：Reddit + 知乎 + B站 + 官方文档站</span>
+            </div>
+            <p class="sec-desc" style="font-size:14px;">将报错日志与官方文档站点一起设为来源，一次搜索自动中英文改写，避免过时博客误导，横向对比真实生产踩坑反馈。</p>
+            <div class="sc-prompt">「Cloudflare Workers D1 在高并发写入场景下有哪些真实坑？结合社区实战给出优化策略」</div>
+            <div style="font-size:12.5px;color:var(--emerald-deep);font-weight:600;">✓ 产出：结构化架构对比表 + 关键原帖收藏入库 + Markdown 归档</div>
+          </div>
+
+          <div class="sc-card">
+            <div class="sc-head">
+              <div class="sc-title">🧭 真实口碑、避坑与旅行攻略</div>
+              <span class="mini-chip em">推荐：小红书 + B站 + 知乎 + 抖音</span>
+            </div>
+            <p class="sec-desc" style="font-size:14px;">利用伴侣扩展静默抓取图文正文与真实高赞热评，过滤推广软文与水贴，直接提炼「值得买/劝退点/替代方案」。</p>
+            <div class="sc-prompt">「汇总近半年真实用户对 XX 降噪耳机的长期佩戴吐槽，重点看评论区关于断连和耳压的真实反馈」</div>
+            <div style="font-size:12.5px;color:var(--emerald-deep);font-weight:600;">✓ 产出：客观优缺点清单，点击 [n] 直看原帖真实评论楼层</div>
+          </div>
+
+          <div class="sc-card">
+            <div class="sc-head">
+              <div class="sc-title">📊 行业调研与专题研报撰写</div>
+              <span class="mini-chip em">推荐：自定义行业站 + YouTube + NotebookLM</span>
+            </div>
+            <p class="sec-desc" style="font-size:14px;">先分主题检索并存入多篇专题笔记，再通过 Mode C 勾选多篇笔记进行跨主题联合追问，一键导出精美排版 PDF 交付团队。</p>
+            <div class="sc-prompt">「结合已勾选的 4 篇竞品调研笔记，交叉比对定价策略与核心护城河，生成一份可直接汇报的综述」</div>
+            <div style="font-size:12.5px;color:var(--emerald-deep);font-weight:600;">✓ 产出：可分享 .ebnote.json 团队笔记包 + 150 DPI 汇报级 PDF</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== SECTION 7: ECOSYSTEM & DEPLOYMENT ==================== -->
+    <section id="ecosystem" class="sec">
+      <div class="container">
+        <div class="sec-head">
+          <span class="eyebrow eyebrow-emerald">07 · 全端生态与使用方式</span>
+          <h2 class="sec-title">桌面、手机、自托管，选择最适合你的姿态</h2>
+          <p class="sec-desc">无论想零部署 3 分钟直接开用，还是想装进手机随时随地查，或部署到自己的 Cloudflare / 本机环境，数据目录格式 100% 统一互通。</p>
+        </div>
+
+        <div class="eco-grid">
+          <div class="eco-card highlight">
+            <span class="mini-chip em" style="align-self:flex-start;">★ 推荐新手 · 零部署</span>
+            <h3 style="font-size:19px;font-weight:800;">在线 Web 工作台</h3>
+            <p style="font-size:13.8px;color:var(--muted);">打开 Chrome / Edge 访问 <code>we-can-find.gaomuxipian.com</code> 即可注册使用。搭配官方开源伴侣扩展 v2.1.4，解锁任意网站与视频平台静默助采。</p>
+            <ul class="cmp-list" style="margin-top:4px;">
+              <li><span class="ico-good">✓</span> 无需服务器、零运维成本</li>
+              <li><span class="ico-good">✓</span> 本地文件夹 AES-256 加密存档</li>
+              <li><span class="ico-good">✓</span> 伴侣下载包已自动绑定在线域名</li>
+            </ul>
+          </div>
+
+          <div class="eco-card">
+            <span class="mini-chip accent" style="align-self:flex-start;">📱 移动端 · v1.0.2</span>
+            <h3 style="font-size:19px;font-weight:800;">Android 原生客户端</h3>
+            <p style="font-size:13.8px;color:var(--muted);">约 2.4 MB 轻壳原生 App，内置安卓伴侣引擎，支持 SAF 真文件夹直连、硬件指纹解锁、前台保活与系统「分享到 we-can-find」。</p>
+            <ul class="cmp-list" style="margin-top:4px;">
+              <li><span class="ico-good">✓</span> 无需另装扩展，开箱支持多平台助采</li>
+              <li><span class="ico-good">✓</span> 内置安全登录与验证码人工接管页</li>
+              <li><span class="ico-good">✓</span> .zip 一键导出与智能去重合并导入</li>
+            </ul>
+          </div>
+
+          <div class="eco-card">
+            <span class="mini-chip" style="align-self:flex-start;">🛠 开发者 · 完全自主</span>
+            <h3 style="font-size:19px;font-weight:800;">自主托管 / 本地单机</h3>
+            <p style="font-size:13.8px;color:var(--muted);">源码 100% 开源可控。支持一键部署至自己的 Cloudflare Workers + D1（免费额度即够个人长期用），或运行 Python FastAPI 单机版。</p>
+            <ul class="cmp-list" style="margin-top:4px;">
+              <li><span class="ico-good">✓</span> <code>npm run deploy</code> 自动同步扩展域名</li>
+              <li><span class="ico-good">✓</span> Windows 双击 <code>start.bat</code> 秒启本地版</li>
+              <li><span class="ico-good">✓</span> 本地版支持本机 NotebookLM MCP 桥接</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== SECTION 8: INTERACTIVE FAQ ==================== -->
+    <section id="faq" class="sec sec-alt">
+      <div class="container">
+        <div class="sec-head center">
+          <span class="eyebrow">08 · 常见问题速查</span>
+          <h2 class="sec-title">新用户最关心的 8 个问题</h2>
+          <p class="sec-desc">点开任意问题查看清晰解答，帮你避开 99% 的初学疑惑。</p>
+        </div>
+
+        <div id="faq-list" class="faq-list"></div>
+      </div>
+    </section>
+
+    <!-- ==================== FOOTER CTA ==================== -->
+    <section class="footer-cta">
+      <div class="container">
+        <div class="cta-box">
+          <div>
+            <div style="display:inline-flex;align-items:center;gap:9px;margin-bottom:14px;">
+              <img data-brand-icon alt="we-can-find" style="width:32px;height:32px;border-radius:9px;" />
+              <span style="font-weight:800;font-size:15px;letter-spacing:-0.01em;">we-can-find</span>
+            </div>
+            <h2>准备好拥有你自己的多源知识工作台了吗？</h2>
+            <p>3 分钟完成首次配置：你的模型、你的来源、你的本地加密文件夹——从今天起，每一条信息都有源可查、永不流失。</p>
+          </div>
+          <div style="display:flex;gap:12px;flex-wrap:wrap;">
+            <a href="https://we-can-find.gaomuxipian.com" target="_blank" rel="noopener" class="btn btn-prism btn-lg">立即进入工作台 ↗</a>
+            <button type="button" id="btn-footer-deck" class="btn btn-ghost btn-lg" style="background:rgba(255,255,255,0.08);color:#fff;border-color:rgba(255,255,255,0.22);">🎬 切换 PPT 幻灯查看</button>
+          </div>
+        </div>
+        <p style="text-align:center;font-size:12.5px;color:var(--muted);margin-top:24px;">
+          we-can-find · Local-First 多源信息并发检索与 AI 深度综合工作台 · Web v5.36 · Companion MV3 v2.1.4 · Android v1.0.2
+        </p>
+      </div>
+    </section>
+  </main>
+
+  <!-- ==================== BUILT-IN 14-SLIDE 16:9 PRESENTATION OVERLAY ==================== -->
+  <div id="deck-overlay" class="deck-overlay" role="dialog" aria-modal="true" aria-label="we-can-find 幻灯片放映">
+    <div class="deck-bar">
+      <div style="display:flex;align-items:center;gap:10px;">
+        <img data-brand-icon alt="" style="width:24px;height:24px;border-radius:6px;" />
+        <strong style="font-size:14px;">we-can-find · 宣传介绍与使用指南（幻灯模式）</strong>
+        <span id="deck-counter" style="font-size:12px;color:#94a3b8;font-family:var(--font-mono);">1 / 14</span>
+      </div>
+      <div style="display:flex;align-items:center;gap:8px;">
+        <span style="font-size:12px;color:#64748b;">快捷键：← → 翻页 · Esc 退出</span>
+        <button type="button" id="btn-deck-fs" class="deck-pill">⛶ 全屏</button>
+        <button type="button" id="btn-close-deck" class="deck-pill" style="background:#e11d48;border-color:#e11d48;color:#fff;">✕ 返回网页版</button>
+      </div>
+    </div>
+
+    <div class="deck-stage-wrap">
+      <div id="deck-slide-canvas" class="deck-slide"></div>
+    </div>
+
+    <div class="deck-rail">
+      <button type="button" id="btn-deck-prev" class="deck-pill">← 上一页</button>
+      <div id="deck-dots" class="deck-dots"></div>
+      <button type="button" id="btn-deck-next" class="deck-pill">下一页 →</button>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      const BRAND_ICON = "data:image/png;base64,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";
+      const fav = document.getElementById("wcf-favicon");
+      if (fav) fav.href = BRAND_ICON;
+      document.querySelectorAll("[data-brand-icon]").forEach(img => { img.src = BRAND_ICON; });
+
+      /* ================= 1. SCROLL PROGRESS & NAV HIGHLIGHT ================= */
+      const progressBar = document.getElementById("scroll-progress");
+      const navLinks = Array.from(document.querySelectorAll(".nav-links a"));
+      const sections = navLinks.map(a => document.querySelector(a.getAttribute("href"))).filter(Boolean);
+
+      window.addEventListener("scroll", () => {
+        const docH = document.documentElement.scrollHeight - window.innerHeight;
+        const pct = docH > 0 ? Math.min(100, Math.max(0, (window.scrollY / docH) * 100)) : 0;
+        progressBar.style.width = pct + "%";
+
+        let currentId = "";
+        for (const sec of sections) {
+          if (sec.getBoundingClientRect().top <= 140) currentId = sec.id;
+        }
+        navLinks.forEach(a => a.classList.toggle("active", a.getAttribute("href") === "#" + currentId));
+      }, { passive: true });
+
+      /* ================= 2. HERO INTERACTIVE SIMULATOR ================= */
+      const SIM_DATA = {
+        battery: {
+          q: "实验室装纽扣电池老是微短路怎么排查？有哪些高赞实操经验？",
+          kws: ["纽扣电池 微短路", "CR2032 coin cell short circuit", "隔膜毛刺 压片压力"],
+          sources: [
+            { name: "小木虫", count: "8 篇" },
+            { name: "知乎", count: "6 篇" },
+            { name: "Reddit", count: "5 篇" },
+            { name: "YouTube", count: "4 篇" }
+          ],
+          answerHtml: `
+            <h4>综合诊断结论与优先级排查清单</h4>
+            <p>综合 4 个平台共 23 篇实操原帖与高赞评论，扣式电池组装微短路 85% 以上集中在<strong>极片边缘毛刺</strong>、<strong>隔膜偏位收缩</strong>与<strong>封口压机压力过载</strong>三大环节 <button class="cite-btn" data-cite="1">[1]</button>：</p>
+            <ul>
+              <li><strong>① 冲片毛刺刺穿隔膜（最高频）：</strong>使用磨损模具冲切正极片易产生微观翻边，建议每批极片在体视显微镜下抽检边缘，并在隔膜直径上至少比极片大 3~4 mm <button class="cite-btn" data-cite="1">[1]</button><button class="cite-btn" data-cite="2">[2]</button>。</li>
+              <li><strong>② 垫片/弹片偏心与压力过高：</strong>封口机压力超过 800–1000 psi 时易导致负极壳边缘形变搭接，多位电化学博后实测将压片力回调至 50 MPa 档位后良率从 60% 提升至 96% <button class="cite-btn" data-cite="3">[3]</button>。</li>
+              <li><strong>③ 静置 OCV 判别法：</strong>装完立即测开路电压，若 10 分钟内快速跌落 &gt; 0.3 V 属硬短路；若静置 12 小时缓慢掉压多为电解液浸润后隔膜微孔桥接 <button class="cite-btn" data-cite="2">[2]</button>。</li>
+            </ul>
+          `,
+          posts: [
+            { id: 1, src: "小木虫 · 电化学版", author: "@LiIon_Lab · 38 楼高赞", title: "CR2032 扣电频繁微短路？冲片机毛刺和隔膜尺寸是头号元凶", snippet: "「换了新冲头+把 Celgard 隔膜从 16mm 改到 19mm 后，连续装 24 颗电池零短路，极片边缘一定要拿显微镜看一眼！」" },
+            { id: 2, src: "知乎 · 电池材料专栏", author: "@固态电解质民工", title: "手把手排查扣式电池软短路与硬短路的 5 个关键节点", snippet: "「区分硬/软短路最直接的方法就是看静置 12h 的 OCV 曲线斜率，同时检查手套箱水分是否导致锂片氧化突起。」" },
+            { id: 3, src: "Reddit · r/batteries", author: "u/ElectroChemPhD", title: "Crimper pressure calibration fixed our coin cell shorting rate", snippet: "「Lowering our hydraulic crimper from 1000 psi to ~700 psi immediately jumped assembly yield from 60% to 96% with zero gasket pinch.」" }
+          ]
+        },
+        dev: {
+          q: "Cloudflare Workers + D1 做中小 SaaS 后端有哪些真实生产坑？如何规避？",
+          kws: ["Cloudflare D1 production pitfalls", "Workers SSE 流式超时", "D1 写入并发优化"],
+          sources: [
+            { name: "Reddit", count: "7 篇" },
+            { name: "知乎", count: "5 篇" },
+            { name: "B站", count: "4 篇" },
+            { name: "自定义文档站", count: "6 篇" }
+          ],
+          answerHtml: `
+            <h4>生产环境避坑要点与优化建议</h4>
+            <p>跨社区开发者的生产实践普遍肯定 Workers + D1 的零运维与免费额度优势，但上线前务必处理以下 3 个核心瓶颈 <button class="cite-btn" data-cite="1">[1]</button>：</p>
+            <ul>
+              <li><strong>① 单主库写入串行化：</strong>D1 基于 SQLite，高频小事务逐条写容易排队，建议用 <code>env.DB.batch()</code> 合并批量写入，并将高频临时状态放浏览器 Local-First 或 KV <button class="cite-btn" data-cite="1">[1]</button><button class="cite-btn" data-cite="2">[2]</button>。</li>
+              <li><strong>② SSE 流式代理防假死：</strong>AI 长文本流式转发时，若上游响应出现长时间停顿容易触发客户端超时，实测采用微批 flush + 心跳保活 + 断点续写机制最稳 <button class="cite-btn" data-cite="3">[3]</button>。</li>
+              <li><strong>③ 密钥安全规范：</strong>切勿把 <code>JWT_SECRET</code> 写进 <code>wrangler.jsonc</code>，统一通过 <code>wrangler secret put</code> 注入 <button class="cite-btn" data-cite="2">[2]</button>。</li>
+            </ul>
+          `,
+          posts: [
+            { id: 1, src: "Reddit · r/Cloudflare", author: "u/EdgeBuilder", title: "1 year in production with Cloudflare D1: what actually broke", snippet: "「Reads are blazingly fast, but always use db.batch() for multi-row writes to avoid sequential round-trip latency.」" },
+            { id: 2, src: "知乎 · 全栈架构", author: "@边缘计算实践者", title: "把个人工具迁到 Cloudflare Workers + D1 后的零成本架构复盘", snippet: "「采用 Local-First 让服务端只存账号密码哈希，D1 负载几乎为零，免费额度跑几百个活跃用户毫无压力。」" },
+            { id: 3, src: "B站 · 技术实战视频字幕", author: "@全栈极客 · 14:22 字幕摘录", title: "Workers 代理 LLM 流式输出不卡死的核心技巧", snippet: "「注意前端要加看门狗检测和微批缓冲渲染，否则遇到推理模型长思考很容易误判为断流。」" }
+          ]
+        },
+        camera: {
+          q: "富士 X-T50 和理光 GR3x 日常扫街怎么选？真实长期用户有哪些劝退点？",
+          kws: ["富士 XT50 长期使用吐槽", "理光 GR3x 进灰 对焦", "扫街便携相机真实对比"],
+          sources: [
+            { name: "小红书", count: "10 篇" },
+            { name: "B站", count: "6 篇" },
+            { name: "知乎", count: "5 篇" },
+            { name: "YouTube", count: "4 篇" }
+          ],
+          answerHtml: `
+            <h4>真实长期用户口碑与「劝退点」提炼</h4>
+            <p>过滤掉带货推广帖、重点提取 25 篇使用超过 6 个月的真实车主热评后，两者核心分水岭在于<strong>「口袋随身率」vs「换镜与高像素裁切」</strong> <button class="cite-btn" data-cite="1">[1]</button>：</p>
+            <ul>
+              <li><strong>理光 GR3x 真实痛点：</strong>暗光对焦拉风箱明显、电池续航偏短（重度扫街需备 2 块电池），且伸缩镜头长期放兜里有进灰风险，建议配 UV 镜盖 <button class="cite-btn" data-cite="1">[1]</button><button class="cite-btn" data-cite="3">[3]</button>。</li>
+              <li><strong>富士 X-T50 真实痛点：</strong>胶片模拟拨盘虽好玩但单机加定焦仍无法塞进裤兜，带出门的心理门槛高于 GR；4000 万像素对旧镜头解析力要求更高 <button class="cite-btn" data-cite="2">[2]</button>。</li>
+              <li><strong>决策建议：</strong>若追求「每天必带出门」选 GR3x；若需要人像虚化、视频录制与一机多镜扩展选 X-T50 <button class="cite-btn" data-cite="2">[2]</button><button class="cite-btn" data-cite="3">[3]</button>。</li>
+            </ul>
+          `,
+          posts: [
+            { id: 1, src: "小红书 · 长期使用实测", author: "@胶片不睡觉 · 热评 412 赞", title: "GR3x 用满一年说大实话：出片率最高，但这两个缺点必须接受", snippet: "「白天抓拍无敌，但晚上弱光对焦真的佛系，而且一定要买个小收纳袋防进灰，别直接裸奔塞牛仔裤兜。」" },
+            { id: 2, src: "B站 · 器材长测字幕", author: "@街头光影志 · 09:40 字幕", title: "X-T50 半年深度复盘：4000 万像素是蜜糖也是负担？", snippet: "「二次构图爽到飞起，胶片模拟直出省心，但挂上 35 1.4 还是得背个小斜挎包，不像 GR 揣兜就走。」" },
+            { id: 3, src: "知乎 · 摄影问答", author: "@暗房老周", title: "理光 GR3x 还是富士微单？先问自己出门愿不愿背包", snippet: "「买过两台最后留下来拍得最多的反而是 GR3x——不是画质更好，而是它真的每天都在我口袋里。」" }
+          ]
+        }
+      };
+
+      const simQuestion = document.getElementById("sim-question");
+      const simKws = document.getElementById("sim-kws");
+      const simSources = document.getElementById("sim-sources-strip");
+      const simAnswer = document.getElementById("sim-answer");
+      const simPosts = document.getElementById("sim-posts");
+      const simPostCount = document.getElementById("sim-post-count");
+
+      function renderSim(key) {
+        const d = SIM_DATA[key];
+        simQuestion.textContent = d.q;
+        simKws.innerHTML = d.kws.map(k => `<span class="sim-kw-pill">⌕ ${k}</span>`).join("");
+        simSources.innerHTML = `<span style="font-size:12px;color:var(--muted);font-weight:600;">并发抓取完成：</span>` +
+          d.sources.map(s => `<span class="sim-src-chip done"><span>✓</span><span>${s.name}</span><span class="cnt">${s.count}</span></span>`).join("");
+        simAnswer.innerHTML = d.answerHtml;
+        simPostCount.textContent = `${d.posts.length} 篇精选溯源`;
+        simPosts.innerHTML = d.posts.map(p => `
+          <div class="sim-post-card" data-post-id="${p.id}">
+            <div class="sim-post-head">
+              <span class="sim-post-src"><span class="sim-post-id">[${p.id}]</span> ${p.src}</span>
+              <span style="font-size:11px;color:var(--muted);">${p.author}</span>
+            </div>
+            <div class="sim-post-title">${p.title}</div>
+            <div class="sim-post-snippet">${p.snippet}</div>
+          </div>
+        `).join("");
+
+        simAnswer.querySelectorAll(".cite-btn").forEach(btn => {
+          btn.addEventListener("click", () => {
+            const id = btn.dataset.cite;
+            simAnswer.querySelectorAll(".cite-btn").forEach(b => b.classList.toggle("active", b.dataset.cite === id));
+            simPosts.querySelectorAll(".sim-post-card").forEach(card => {
+              const hit = card.dataset.postId === id;
+              card.classList.toggle("highlighted", hit);
+              if (hit) card.scrollIntoView({ behavior: "smooth", block: "nearest" });
+            });
+          });
+        });
+      }
+
+      document.querySelectorAll(".sim-preset-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+          document.querySelectorAll(".sim-preset-btn").forEach(b => b.classList.remove("active"));
+          btn.classList.add("active");
+          renderSim(btn.dataset.sim);
+        });
+      });
+      renderSim("battery");
+
+      /* ================= 3. INTERACTIVE 5-STEP ONBOARDING WIZARD ================= */
+      const STEPS = [
+        {
+          badge: "STEP 01 / 05 · 身份与加密锁",
+          title: "注册个人账号，并牢记你的「二次密码」",
+          lead: "打开 we-can-find.gaomuxipian.com，切换至「免费注册」即可创建独立个人账号，30 秒完成。",
+          actions: [
+            "<strong>用户名 & 登录密码：</strong>用于向服务端验证账号身份（服务端仅存储加盐 PBKDF2 哈希）。",
+            "<strong>二次密码（关键！须与登录密码不同）：</strong>这是你本机文件夹的 <code>AES-256-GCM</code> 加密锁口令，只在浏览器内存中派生密钥，绝不发送给服务器。",
+            "<strong>后续刷新快捷解锁：</strong>刷新页面后无需重新输入账号密码，仅输入二次密码（Android 端支持指纹/人脸一键解锁）即可秒速恢复工作区。"
+          ],
+          calloutType: "warn",
+          callout: "⚠ 重要提示：因为服务器完全不保存你的二次密码，如果遗忘二次密码将无法解密旧的本地加密配置文件。请务必妥善记在你的密码管理器中！",
+          visualHtml: `
+            <div style="font-size:12px;font-weight:700;color:var(--muted);margin-bottom:12px;">界面示意 · 双密码安全边界</div>
+            <div style="background:#fff;border:1px solid var(--border);border-radius:12px;padding:16px;display:flex;flex-direction:column;gap:10px;">
+              <div style="display:flex;align-items:center;justify-content:space-between;padding:10px 12px;border-radius:10px;background:var(--subtle);">
+                <div><div style="font-size:13px;font-weight:700;">🔑 登录密码</div><div style="font-size:11.5px;color:var(--muted);">核验账号身份</div></div>
+                <span class="mini-chip">仅存哈希于 D1</span>
+              </div>
+              <div style="display:flex;align-items:center;justify-content:space-between;padding:10px 12px;border-radius:10px;background:var(--emerald-soft);border:1px solid rgba(16,185,129,0.28);">
+                <div><div style="font-size:13px;font-weight:700;color:#065f46;">🛡 二次密码（本地锁）</div><div style="font-size:11.5px;color:#047857;">加密 API Key 与 Cookie</div></div>
+                <span class="mini-chip em">永不离开本机</span>
+              </div>
+              <div style="font-size:12px;color:var(--muted);padding-top:4px;">💡 推荐浏览器：桌面端 <strong>Chrome / Edge</strong>（完整支持本地加密文件夹实时读写与伴侣扩展）。</div>
+            </div>
+          `
+        },
+        {
+          badge: "STEP 02 / 05 · LOCALVAULT",
+          title: "绑定一个本地空文件夹，开启实时加密落盘",
+          lead: "登录后点击顶部右侧「绑定本地文件夹」，在电脑上新建或选中一个专属空文件夹（如 My-WeCanFind-Vault）。",
+          actions: [
+            "<strong>实时落盘无需手动保存：</strong>你的模型配置、各平台登录态、检索历史、已存原帖与笔记全部自动实时写入该目录。",
+            "<strong>防串库安全校验：</strong>目录内会写入 <code>vault_meta.json</code> 标识所属账号，多账号切换时自动隔离不混用。",
+            "<strong>跨设备迁移极简：</strong>随时可在「本地存档管理」弹窗一键点击「导出存档包 (.zip)」或「合并导入 (.zip)」，把整个知识库无损带到另一台电脑或 Android 手机。"
+          ],
+          calloutType: "ok",
+          callout: "✓ 无文件夹权限也能用：如果你在暂不支持 File System Access API 的浏览器上打开，系统会自动平滑降级至浏览器隔离 IndexedDB，同样支持二次密码加密与 .zip 导出。",
+          visualHtml: `
+            <div style="font-size:12px;font-weight:700;color:var(--muted);margin-bottom:10px;">绑定后自动创建的目录结构</div>
+            <div style="font-family:var(--font-mono);font-size:12px;background:#0f172a;color:#e2e8f0;padding:14px 16px;border-radius:12px;line-height:1.85;">
+              <div style="color:#60a5fa;font-weight:700;">📁 My-WeCanFind-Vault/</div>
+              <div>├── <span style="color:#34d399;">account_config.enc.json</span> <span style="color:#64748b;">(加密)</span></div>
+              <div>├── <span style="color:#34d399;">auth_sessions.enc.json</span>  <span style="color:#64748b;">(加密)</span></div>
+              <div>├── vault_meta.json</div>
+              <div>├── <span style="color:#93c5fd;">search_history/</span></div>
+              <div>├── <span style="color:#93c5fd;">saved_threads/</span></div>
+              <div>├── <span style="color:#93c5fd;">lab_notes/</span></div>
+              <div>└── <span style="color:#93c5fd;">logs/run_today.log</span></div>
+            </div>
+          `
+        },
+        {
+          badge: "STEP 03 / 05 · AI 模型注册与协同",
+          title: "填入你的 AI 接口，按需开启「多模型协同」",
+          lead: "点击顶栏「模型设置 → + 添加新模型接口」，点选预设模板即可自动填充 Base URL 与推荐参数。",
+          actions: [
+            "<strong>支持所有主流接口：</strong>OpenAI 兼容协议（DeepSeek、GPT-4o、Claude 中转、硅基流动等）、Google Gemini 原生接口、本机 Ollama。",
+            "<strong>一键拉取 & 测试连通：</strong>填好 API Key 后点「拉取模型列表」直接勾选模型，再点「测试此模型」确认绿灯通过。",
+            "<strong>开启「多模型协同」（强烈推荐）：</strong>勾选顶栏或设置内的协同开关后，上传截图/视频自动交由视觉模型识图，问题重写与深度推理交由文本强模型（配置多个文本模型将自动交叉参谋）。"
+          ],
+          calloutType: "ok",
+          callout: "💡 新手黄金组合推荐：① 高性价比方案：DeepSeek（文本推理）+ Gemini 2.5 Flash / Qwen2.5-VL（视觉识图）；② 全能省心方案：单个 GPT-4o 或 Gemini 2.5 Pro 同时勾选文本+视觉。",
+          visualHtml: `
+            <div style="font-size:12px;font-weight:700;color:var(--muted);margin-bottom:10px;">多模型专长分工调度示意</div>
+            <div style="display:flex;flex-direction:column;gap:10px;">
+              <div style="background:#fff;border:1px solid var(--border);border-radius:11px;padding:12px 14px;">
+                <div style="font-size:12.5px;font-weight:700;color:var(--cobalt);">🖼 图片 / PDF / 视频附件</div>
+                <div style="font-size:12px;color:var(--muted);margin-top:3px;">→ 自动路由至 <strong>视觉多模态模型</strong>（如 Gemini 2.5 Flash / Qwen-VL）提取图表与文字</div>
+              </div>
+              <div style="background:#fff;border:1px solid var(--border);border-radius:11px;padding:12px 14px;">
+                <div style="font-size:12.5px;font-weight:700;color:var(--emerald-deep);">🧠 问题改写 & 多源深度综合</div>
+                <div style="font-size:12px;color:var(--muted);margin-top:3px;">→ 自动路由至 <strong>文本主力模型</strong>（如 DeepSeek / Claude / GPT-4o），多文本模型自动交叉核验分歧</div>
+              </div>
+            </div>
+          `
+        },
+        {
+          badge: "STEP 04 / 05 · 伴侣扩展 & 任意数据源",
+          title: "安装开源伴侣扩展 v2.1.4，两步打通任意网站",
+          lead: "进入顶部「数据源」页，点击右侧「下载伴侣扩展 (.zip)」，1 分钟即可打通小红书、知乎、B站、YouTube、抖音及任意自定义网站。",
+          actions: [
+            "<strong>4 步安装扩展：</strong>解压下载的 <code>.zip</code> → Chrome/Edge 打开 <code>chrome://extensions</code> → 开启右上角「开发者模式」→ 点「加载已解压的扩展程序」选中含 <code>manifest.json</code> 的目录 → 刷新网页看到「已连接」绿灯。",
+            "<strong>2 步同步个人登录态：</strong>在任意数据源卡片点「① 去原站登录」完成登录 → 返回点「② 我已登录 · 保存」，扩展自动采集 Cookie 并 AES-256 加密存入本地，免手动抓包。",
+            "<strong>自由加源与控量：</strong>点「+ 添加数据源」填入任意网站或视频平台网址，单次采集数量无上限（如 5 / 15 / 30 篇），想搜哪里就加哪里！"
+          ],
+          calloutType: "warn",
+          callout: "📌 暂不方便装扩展？点击数据源卡片上的手动导入，也可按 F12 → Network 复制 Cookie 粘贴加密保存至本地；而 Reddit、小木虫等免登录公开源不装扩展也能直接检索。",
+          visualHtml: `
+            <div style="font-size:12px;font-weight:700;color:var(--muted);margin-bottom:10px;">伴侣扩展 v2.1.4 两大核心能力（仅 3 个明文文件）</div>
+            <div style="display:flex;flex-direction:column;gap:10px;">
+              <div style="background:#fff;border:1px solid var(--border);border-radius:11px;padding:12px 14px;">
+                <div style="font-size:13px;font-weight:750;">① 一键免抓包登录同步</div>
+                <div style="font-size:12px;color:var(--muted);margin-top:4px;">去原站登录 → 点「我已登录·保存」→ 个人凭证加密存入 <code>auth_sessions.enc.json</code></div>
+              </div>
+              <div style="background:#fff;border:1px solid var(--border);border-radius:11px;padding:12px 14px;">
+                <div style="font-size:13px;font-weight:750;">② 严格最小化后台静默助采</div>
+                <div style="font-size:12px;color:var(--muted);margin-top:4px;">使用你本机真实会话抓取 JS 渲染正文、视频简介/字幕与热评，抓完自动关闭窗口，零打扰</div>
+              </div>
+            </div>
+          `
+        },
+        {
+          badge: "STEP 05 / 05 · 实战检索与知识沉淀",
+          title: "发起首次检索，体验双栏溯源、追问与高清导出",
+          lead: "回到「问答检索」页，勾选想要的检索源（可随时粘贴截图或拖拽 PDF/表格/视频），点击「检索」即可起飞！",
+          actions: [
+            "<strong>边搜边看、随时切页：</strong>检索期间你可以自由去翻历史或读笔记，顶部「后台检索横幅」随时一键返回，绝不打断生成。",
+            "<strong>双栏核验 & 秒级定位：</strong>点击左侧解答里的 <code>[n]</code> 角标直达右侧原帖；多轮追问后点击顶部「📑 目录」或右侧「✨ AI 找」，凭模糊印象秒跳目标段落。",
+            "<strong>一键沉淀与交付：</strong>满意的报告可「存入我的笔记」，或随时导出为 <strong>Markdown (.md)</strong>、<strong>高清 A4 PDF (.pdf)</strong> 与可分享 <strong>.ebnote.json</strong> 笔记包。"
+          ],
+          calloutType: "ok",
+          callout: "🎉 恭喜掌握全部核心用法！追问时如果希望补充最新资料，只需在底部追问框勾选「重搜新帖」并选源即可，前序回答永不被覆盖。",
+          visualHtml: `
+            <div style="font-size:12px;font-weight:700;color:var(--muted);margin-bottom:10px;">完整高频动作速查卡</div>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+              <div style="background:#fff;border:1px solid var(--border);border-radius:10px;padding:10px 12px;">
+                <div style="font-size:12.5px;font-weight:700;">📎 多模态提问</div>
+                <div style="font-size:11.5px;color:var(--muted);margin-top:2px;">Ctrl+V 直接粘贴截图，拖拽上传不限大小</div>
+              </div>
+              <div style="background:#fff;border:1px solid var(--border);border-radius:10px;padding:10px 12px;">
+                <div style="font-size:12.5px;font-weight:700;">✨ AI 语义定位</div>
+                <div style="font-size:11.5px;color:var(--muted);margin-top:2px;">问答目录 / 原帖栏 / 笔记库全支持</div>
+              </div>
+              <div style="background:#fff;border:1px solid var(--border);border-radius:10px;padding:10px 12px;">
+                <div style="font-size:12.5px;font-weight:700;">📄 离线高清 PDF</div>
+                <div style="font-size:11.5px;color:var(--muted);margin-top:2px;">150 DPI A4 排版，电脑手机一致输出</div>
+              </div>
+              <div style="background:#fff;border:1px solid var(--border);border-radius:10px;padding:10px 12px;">
+                <div style="font-size:12.5px;font-weight:700;">📦 ZIP 跨端同步</div>
+                <div style="font-size:11.5px;color:var(--muted);margin-top:2px;">智能去重合并，导入前自动备份</div>
+              </div>
+            </div>
+          `
+        }
+      ];
+
+      let curStep = 0;
+      const STORAGE_KEY = "wcf_guide_done_steps_v1";
+      let doneSteps = new Set();
+      try {
+        const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
+        if (Array.isArray(saved)) doneSteps = new Set(saved);
+      } catch (_) {}
+
+      const wizBody = document.getElementById("wizard-body");
+      const chkStepDone = document.getElementById("chk-step-done");
+      const wizBadge = document.getElementById("wiz-progress-badge");
+      const wizFill = document.getElementById("wiz-progress-fill");
+      const stepBtns = Array.from(document.querySelectorAll(".wstep-btn"));
+      const btnPrev = document.getElementById("btn-wiz-prev");
+      const btnNext = document.getElementById("btn-wiz-next");
+
+      function saveDone() {
+        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(Array.from(doneSteps))); } catch (_) {}
+      }
+
+      function renderWizard() {
+        const s = STEPS[curStep];
+        wizBody.innerHTML = `
+          <div class="wpanel">
+            <span class="wpanel-step-badge">${s.badge}</span>
+            <h3>${s.title}</h3>
+            <p class="wpanel-lead">${s.lead}</p>
+            <ul class="action-list">
+              ${s.actions.map((a, i) => `<li><span class="action-idx">${i + 1}</span><div>${a}</div></li>`).join("")}
+            </ul>
+            <div class="callout ${s.calloutType}">${s.callout}</div>
+          </div>
+          <div class="wizard-visual">${s.visualHtml}</div>
+        `;
+        stepBtns.forEach((b, idx) => {
+          b.classList.toggle("active", idx === curStep);
+          b.classList.toggle("completed", doneSteps.has(idx));
+          const numEl = b.querySelector(".wstep-num");
+          numEl.textContent = doneSteps.has(idx) ? "✓" : String(idx + 1);
+        });
+        chkStepDone.checked = doneSteps.has(curStep);
+        btnPrev.disabled = curStep === 0;
+        btnPrev.style.opacity = curStep === 0 ? "0.45" : "1";
+        btnNext.textContent = curStep === STEPS.length - 1 ? "去打开工作台 ↗" : "下一步 →";
+        wizBadge.textContent = `已完成 ${doneSteps.size} / ${STEPS.length} 步`;
+        wizFill.style.width = `${(doneSteps.size / STEPS.length) * 100}%`;
+      }
+
+      stepBtns.forEach((b, idx) => b.addEventListener("click", () => { curStep = idx; renderWizard(); }));
+      chkStepDone.addEventListener("change", () => {
+        if (chkStepDone.checked) doneSteps.add(curStep);
+        else doneSteps.delete(curStep);
+        saveDone();
+        renderWizard();
+      });
+      btnPrev.addEventListener("click", () => { if (curStep > 0) { curStep--; renderWizard(); } });
+      btnNext.addEventListener("click", () => {
+        if (curStep < STEPS.length - 1) { curStep++; renderWizard(); }
+        else window.open("https://we-can-find.gaomuxipian.com", "_blank", "noopener");
+      });
+      document.getElementById("btn-wiz-reset").addEventListener("click", () => {
+        doneSteps.clear(); saveDone(); renderWizard();
+      });
+      renderWizard();
+
+      /* ================= 4. THREE-MODE FOLLOW-UP EXPLORER ================= */
+      const MODES = {
+        a: {
+          kicker: "MODE A · 轻量化原地深挖",
+          title: "笔记内原地追问（不跳离当前阅读界面）",
+          desc: "在「我的笔记」中点开任意笔记，滑到底部即可直接基于本篇正文与关联原帖提问；支持粘贴新截图对比，或勾选「额外联网重搜」补充新来源。",
+          bullets: [
+            "适合针对单篇研究报告快速核查细节、补充新案例或反问验证",
+            "追问结果支持一键「追加写入本篇笔记」或「另存为新笔记」",
+            "正文内所有 [n] 引用角标依然保留悬浮溯源与直达原帖能力"
+          ],
+          flow: [
+            { cls: "", icon: "📝", t: "打开任意已存笔记阅读器", s: "阅读正文 + 点击 [n] 随时查原帖" },
+            { cls: "accent", icon: "💬", t: "在笔记底部直接发起追问", s: "可贴新图 / 可选「额外联网重搜」" },
+            { cls: "em", icon: "✨", t: "追加写入本篇笔记 / 另存新笔记", s: "知识自动演进，旧内容不丢失" }
+          ]
+        },
+        b: {
+          kicker: "MODE B · 深度双栏联动",
+          title: "一键「带入工作台追问」并同步更新回原笔记",
+          desc: "当需要更宽敞的双栏视野、大规模联网重搜或连续 10 轮以上深度拆解时，点阅读器顶栏「带入追问 ↗」，完整载入工作台继续推演。",
+          bullets: [
+            "工作台顶部显示绿色关联横幅，清晰标识当前正在深化的源笔记",
+            "右侧原帖区完整继承并增量合并本轮新抓取的帖子与热评",
+            "随时点「同步更新回原笔记」，将最新多轮成果一键回写归档"
+          ],
+          flow: [
+            { cls: "", icon: "↗", t: "点击笔记顶栏「带入追问 ↗」", s: "原笔记正文与全部关联原帖进入双栏工作台" },
+            { cls: "accent", icon: "🔎", t: "多轮深度追问 + 重搜新数据源", s: "结合 AI 语义定位与多模型交叉核验" },
+            { cls: "em", icon: "🔄", t: "一键「同步更新回原笔记」", s: "新旧结论无缝融合，笔记持续迭代" }
+          ]
+        },
+        c: {
+          kicker: "MODE C · 跨主题宏观综析",
+          title: "勾选多篇笔记「联合追问」，提炼跨专题洞见",
+          desc: "在「我的笔记」列表批量勾选 2~N 篇不同专题或不同时期的笔记，点击「基于选中笔记联合追问 ↗」，让 AI 跨笔记交叉对比、发现共性与矛盾。",
+          bullets: [
+            "特别适合竞品横向对比、多批次实验复盘与阶段性综述写作",
+            "「已存原帖库」同样支持批量勾选多篇原帖直接带入工作台联合分析",
+            "最终可保存为全新的总纲级笔记，或导出为团队分享包 / 高清 PDF"
+          ],
+          flow: [
+            { cls: "", icon: "☑", t: "在笔记簿勾选多篇相关笔记", s: "例如：竞品 A + 竞品 B + 用户访谈汇总" },
+            { cls: "accent", icon: "⚡", t: "点击「基于选中笔记联合追问 ↗」", s: "自动聚合上下文与多篇笔记的溯源原帖" },
+            { cls: "em", icon: "📊", t: "输出跨专题综合对比研报", s: "一键导出 A4 高清 PDF 或 .ebnote.json 分享" }
+          ]
+        }
+      };
+
+      const modeStage = document.getElementById("mode-stage");
+      function renderMode(k) {
+        const m = MODES[k];
+        modeStage.innerHTML = `
+          <div>
+            <span class="wpanel-step-badge">${m.kicker}</span>
+            <h3 style="font-size:22px;font-weight:800;letter-spacing:-0.02em;margin-bottom:10px;">${m.title}</h3>
+            <p style="font-size:14.5px;color:var(--muted);margin-bottom:18px;line-height:1.7;">${m.desc}</p>
+            <ul class="cmp-list">
+              ${m.bullets.map(b => `<li><span class="ico-good">✓</span><span>${b}</span></li>`).join("")}
+            </ul>
+          </div>
+          <div class="flow-diagram">
+            ${m.flow.map((f, idx) => `
+              <div class="flow-node ${f.cls}">
+                <span style="font-size:20px;">${f.icon}</span>
+                <div>
+                  <div style="font-size:14px;font-weight:750;color:var(--ink);">${f.t}</div>
+                  <div style="font-size:12.5px;color:var(--muted);">${f.s}</div>
+                </div>
+              </div>
+              ${idx < m.flow.length - 1 ? '<div class="flow-arrow">↓</div>' : ''}
+            `).join("")}
+          </div>
+        `;
+      }
+      document.querySelectorAll(".mode-tab").forEach(btn => {
+        btn.addEventListener("click", () => {
+          document.querySelectorAll(".mode-tab").forEach(b => b.classList.remove("active"));
+          btn.classList.add("active");
+          renderMode(btn.dataset.mode);
+        });
+      });
+      renderMode("a");
+
+      /* ================= 5. FAQ ACCORDION ================= */
+      const FAQS = [
+        { q: "使用在线托管版（we-can-find.gaomuxipian.com）安全吗？站长能看到我的 API Key 或笔记吗？", a: "完全看不到。服务端（Cloudflare D1）仅存储你的用户名和加盐 PBKDF2 密码哈希。你的 AI API Key、各平台 Cookie、历史记录、已存原帖与笔记全部使用二次密码在浏览器本地通过 AES-256-GCM 加密并保存在你自己的本地文件夹中，零云端数据持久化。" },
+        { q: "如果忘记了「二次密码」怎么办？", a: "由于二次密码从不上传服务器，服务端无法为你找回。请务必在注册时将其保存在密码管理器中。若确实遗忘，你仍可登录账号并重新绑定新文件夹重新配置模型与数据源，但旧的 .enc.json 密文无法解开（已存的明文 .md 笔记与原帖在本地文件夹中仍可直接查看）。" },
+        { q: "必须安装浏览器伴侣扩展吗？不装能不能先试用？", a: "可以不装先体验！Reddit、小木虫及多数公开网页不装扩展也能直接通过边缘端检索。但如果你希望一键同步个人登录态，并稳定抓取小红书、知乎、B站、YouTube、抖音等需登录/JS渲染平台与视频字幕评论，强烈建议花 1 分钟安装开源伴侣扩展 v2.1.4。" },
+        { q: "推荐使用什么浏览器？Firefox 或 Safari 能用吗？", a: "桌面端强烈推荐使用 Chrome 或 Edge，因为它们完整支持 File System Access API（真实本地文件夹实时落盘）与 MV3 伴侣扩展。Firefox / Safari 等浏览器也可打开使用，系统会自动降级至加密 IndexedDB 存档，同样支持 .zip 导出备份。" },
+        { q: "Android 手机客户端 v1.0.2 需要另外安装浏览器扩展吗？", a: "不需要！Android 客户端已内置与桌面伴侣同源的安卓助采引擎（含 OkHttp 无 CORS 代理与隐藏桌面视口 WebView 池），下载约 2.4 MB 的 APK 安装后即可直接绑定手机文件夹、开启指纹快捷解锁并登录助采各大平台。" },
+        { q: "电脑和手机之间怎么同步我的笔记、历史和配置？", a: "两种方式都很丝滑：① 一键 ZIP 智能合并——在「本地存档管理」点击「导出存档包 (.zip)」，传到另一台设备后点击「合并导入 (.zip)」，自动按时间与规范化链接智能去重保留双方新增（导入前自动备份）；② 使用 Syncthing / FolderSync / 坚果云同步同一目录，格式 100% 互通。" },
+        { q: "多模型协同怎么配置最划算、效果最好？", a: "最受欢迎的组合是：添加 DeepSeek（或其他擅长深度长文推理的文本模型）作为主力文本模型，再添加 Gemini 2.5 Flash 或硅基流动 Qwen2.5-VL 勾选「图片/视频识别」，然后开启顶栏「多模型协同」。这样日常纯文字搜索极省钱，贴图/传视频时又自动调用视觉强模型精准识图。" },
+        { q: "多轮对话很长时，会不会爆上下文或导出 PDF 失败？", a: "不会。系统支持动态上下文窗口自适应（128K–1M Tokens），超限时自动三级静默降级重试；同时内置 SSE 防假死看门狗与一键无损续写。导出方面，自研的零依赖 pdf_export.js 引擎可离线分页渲染最高 100 页 A4 150 DPI 高清 PDF，桌面和手机端都稳如磐石。" }
+      ];
+
+      const faqList = document.getElementById("faq-list");
+      faqList.innerHTML = FAQS.map((item, idx) => `
+        <div class="faq-item ${idx === 0 ? "open" : ""}">
+          <button type="button" class="faq-q" aria-expanded="${idx === 0}">
+            <span>${idx + 1}. ${item.q}</span>
+            <span class="chev">+</span>
+          </button>
+          <div class="faq-a">${item.a}</div>
+        </div>
+      `).join("");
+      faqList.querySelectorAll(".faq-q").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const item = btn.closest(".faq-item");
+          const isOpen = item.classList.toggle("open");
+          btn.setAttribute("aria-expanded", String(isOpen));
+        });
+      });
+
+      /* ================= 6. BUILT-IN 14-SLIDE PRESENTATION DECK ================= */
+      const SLIDES = [
+        {
+          dark: true, tag: "01 · 封面",
+          html: `
+            <div style="display:grid;grid-template-columns:1.15fr 0.85fr;gap:28px;align-items:center;">
+              <div>
+                <div style="display:flex;align-items:center;gap:14px;margin-bottom:18px;">
+                  <img data-brand-icon alt="" style="width:54px;height:54px;border-radius:14px;box-shadow:0 12px 32px rgba(37,99,235,0.45);" />
+                  <div>
+                    <div style="font-size:11.5px;font-weight:700;color:#6ee7b7;letter-spacing:0.06em;">LOCAL-FIRST 多源并发检索工作台</div>
+                    <div style="font-size:19px;font-weight:850;">we-can-find</div>
+                  </div>
+                </div>
+                <div class="deck-slide-title" style="font-size:clamp(28px,3.6vw,46px);margin-bottom:12px;">添加任何来源，<br/><span style="color:#38bdf8;">搜索任何信息。</span></div>
+                <div class="deck-slide-sub" style="margin-bottom:16px;">跨平台并发抓取正文、字幕与高赞热评 · 逐句 [n] 原帖溯源 · 多模型专长协同 · 本地 AES-256-GCM 加密</div>
+                <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                  <span class="deck-pill active">we-can-find.gaomuxipian.com</span>
+                  <span class="deck-pill">Web v5.36</span>
+                  <span class="deck-pill">伴侣 v2.1.4</span>
+                  <span class="deck-pill">Android v1.0.2</span>
+                </div>
+              </div>
+              <div class="dcard" style="padding:18px;border-color:rgba(56,189,248,0.35);background:rgba(15,23,42,0.75);">
+                <div style="font-size:11.5px;font-weight:800;color:#6ee7b7;margin-bottom:10px;">✦ 核心亮点速览</div>
+                <div style="display:flex;flex-direction:column;gap:9px;font-size:12.5px;color:#e2e8f0;">
+                  <div>🌐 <strong>任意源并发</strong> · 知乎/小红书/B站/YouTube/Reddit/自定义站</div>
+                  <div>🔗 <strong>双栏 [n] 溯源</strong> · 点击角标直达原帖与高赞评论楼层</div>
+                  <div>🤖 <strong>多模型协同</strong> · 视觉识图 + 文本深度推演交叉核验</div>
+                  <div>🔐 <strong>零云端密钥</strong> · 二次密码本地 AES-256-GCM 加密落盘</div>
+                  <div>📱 <strong>全端互通</strong> · 150 DPI 离线 PDF + 2.4MB Android 客户端</div>
+                </div>
+              </div>
+            </div>
+          `
+        },
+        {
+          dark: false, tag: "02 · 痛点与破局",
+          html: `
+            <div class="deck-slide-title">查资料最耗时间的，从来不是「搜不到」</div>
+            <div class="deck-slide-sub">告别多 App 切换、AI 无源幻觉与云端隐私焦虑，用一套 Local-First 工作台直达真相。</div>
+            <div class="deck-cards c3">
+              <div class="dcard"><h4>❌ 传统多平台搜索</h4><p>知乎、小红书、B站、Reddit 反复切窗；真实经验藏在评论区与长视频字幕中；看完即散，无法沉淀。</p></div>
+              <div class="dcard"><h4>❌ 通用 AI 搜索助手</h4><p>进不去需登录的垂直社区；回答缺乏逐句原帖楼层核验；个人历史与密钥托管在第三方云端。</p></div>
+              <div class="dcard" style="border-color:#2563eb;background:#eff6ff;"><h4 style="color:#1d4ed8;">✦ we-can-find 破局</h4><p>一问并发任意源 + 伴侣静默抓取 + 双栏 [n] 精准溯源 + 100% 本地文件夹 AES-256 加密归属个人。</p></div>
+            </div>
+          `
+        },
+        {
+          dark: false, tag: "03 · 核心能力全景",
+          html: `
+            <div class="deck-slide-title">六大核心引擎，打通研究全链路</div>
+            <div class="deck-slide-sub">从「全网并发搜」到「可溯源深读、知识沉淀与全端同步」一站闭环。</div>
+            <div class="deck-cards c3">
+              <div class="dcard"><h4>🌐 任意源并发检索</h4><p>内置 7 大平台 + 任意网站/MCP，智能中英文改写、均衡配额、URL 严格去重。</p></div>
+              <div class="dcard"><h4>🔐 Local-First 加密库</h4><p>服务端零密钥留存，API Key、Cookie、历史与笔记 AES-256-GCM 实时落盘本机。</p></div>
+              <div class="dcard"><h4>🤖 多模型专长协同</h4><p>视觉模型识图看视频 + 文本主力推理改写 + 多模型交叉核验分歧点。</p></div>
+              <div class="dcard"><h4>📑 双栏深读 & AI 定位</h4><p>独立双栏滚动、可拖拽分屏、两级目录与 ✨ AI 语义定位，聊 20 轮不迷路。</p></div>
+              <div class="dcard"><h4>📚 三模式知识闭环</h4><p>已存原帖库 + 笔记簿：原地追问 / 工作台联动回写 / 多篇笔记联合综析。</p></div>
+              <div class="dcard"><h4>📱 高清 PDF + Android</h4><p>零依赖离线 150 DPI A4 PDF 导出 + 2.4MB 安卓原生壳 + ZIP 智能去重同步。</p></div>
+            </div>
+          `
+        },
+        {
+          dark: true, tag: "04 · Local-First 安全架构",
+          html: `
+            <div class="deck-slide-title">即使使用在线版，数据依然 100% 归你所有</div>
+            <div class="deck-slide-sub">零云端密钥持久化 · 零遥测可审计 · 多账号严格隔离</div>
+            <div class="deck-cards c2">
+              <div class="dcard">
+                <h4 style="color:#93c5fd;">☁ 云端边缘（Cloudflare Workers + D1）</h4>
+                <p>• D1 仅保存：用户名 + 加盐 PBKDF2 密码哈希<br/>• 永不存储：API Key、Cookie、检索历史、原帖、笔记<br/>• 无状态流式转发，响应结束即释放内存</p>
+              </div>
+              <div class="dcard" style="border-color:rgba(52,211,153,0.45);background:rgba(16,185,129,0.10);">
+                <h4 style="color:#6ee7b7;">🔐 本机文件夹（PBKDF2 100K + AES-256-GCM）</h4>
+                <p>• <code>account_config.enc.json</code> & <code>auth_sessions.enc.json</code><br/>• <code>search_history/</code> · <code>saved_threads/</code> · <code>lab_notes/</code> · <code>logs/</code><br/>• 二次密码仅存页面内存，永不发送给服务器</p>
+              </div>
+            </div>
+          `
+        },
+        {
+          dark: false, tag: "05 · 新手上手 ① 初始化",
+          html: `
+            <div class="deck-slide-title">第一步：3 分钟完成账号注册与本地目录绑定</div>
+            <div class="deck-slide-sub">访问 we-can-find.gaomuxipian.com（推荐 Chrome / Edge），四步安全起步。</div>
+            <div class="deck-cards c4">
+              <div class="dcard"><h4>1. 免费注册</h4><p>设定用户名与登录密码（≥6位），创建专属隔离账号。</p></div>
+              <div class="dcard" style="border-color:#f59e0b;background:#fffbeb;"><h4>2. 设二次密码</h4><p>须与登录密码不同，作为本机 AES-256 加密锁，请务必牢记！</p></div>
+              <div class="dcard"><h4>3. 绑定文件夹</h4><p>点击右上角选择本机专属空目录，所有配置与笔记实时落盘。</p></div>
+              <div class="dcard" style="border-color:#10b981;background:#ecfdf5;"><h4>4. 快捷解锁</h4><p>刷新后仅输入二次密码（安卓支持硬件指纹）即可秒速恢复。</p></div>
+            </div>
+          `
+        },
+        {
+          dark: false, tag: "06 · 新手上手 ② 模型协同",
+          html: `
+            <div class="deck-slide-title">第二步：接入 AI 模型并开启「多模型协同」</div>
+            <div class="deck-slide-sub">支持 OpenAI 兼容协议、Google Gemini 原生与本机 Ollama，一键拉取上游模型列表并测试连通。</div>
+            <div class="deck-cards c3">
+              <div class="dcard"><h4>🖼 视觉模型分工</h4><p>勾选「图片/视频识别」（如 Gemini 2.5 Flash / Qwen2.5-VL），专门解析截图、图表与视频。</p></div>
+              <div class="dcard"><h4>🧠 文本主力分工</h4><p>勾选「文本推理/重写」（如 DeepSeek / Claude / GPT-4o），负责关键词改写与长文深度综合。</p></div>
+              <div class="dcard" style="border-color:#2563eb;background:#eff6ff;"><h4>⚡ 多模型交叉参谋</h4><p>配置多个文本模型并开启顶栏「多模型协同」，自动比对分歧点收敛结论，最高自适应 1M 上下文。</p></div>
+            </div>
+          `
+        },
+        {
+          dark: false, tag: "07 · 新手上手 ③ 伴侣扩展与数据源",
+          html: `
+            <div class="deck-slide-title">第三步：安装伴侣扩展 v2.1.4，两步打通任意来源</div>
+            <div class="deck-slide-sub">仅 3 个可读明文文件（无混淆零遥测），在线版下载包已自动绑定域名。</div>
+            <div class="deck-cards c2">
+              <div class="dcard">
+                <h4>🧩 4 步极简安装扩展</h4>
+                <p>1. 在「数据源」页点击「下载伴侣扩展 (.zip)」并解压<br/>2. 打开 <code>chrome://extensions</code> 开启右上角开发者模式<br/>3. 点击「加载已解压的扩展程序」选中解压文件夹<br/>4. 刷新网页，看到「已连接」绿灯即完成</p>
+              </div>
+              <div class="dcard" style="border-color:#10b981;background:#ecfdf5;">
+                <h4>🔗 2 步打通任意网站与视频平台</h4>
+                <p>1. 点「+ 添加数据源」填入任意站点并设定单次采集量（无上限）<br/>2. 点「① 去原站登录」完成登录 → 返回点「② 我已登录·保存」<br/>3. 检索时后台最小化窗口静默抓取正文、字幕与热评，抓完即关</p>
+              </div>
+            </div>
+          `
+        },
+        {
+          dark: false, tag: "08 · 核心实战 ④ 问答检索双栏工作台",
+          html: `
+            <div class="deck-slide-title">左看结构化综合结论，右核每一条真实原帖</div>
+            <div class="deck-slide-sub">为高强度信息调研打造的双栏沉浸工作台，兼顾多模态输入与多轮不断层追问。</div>
+            <div class="deck-cards c3">
+              <div class="dcard"><h4>📎 多模态不限上传</h4><p>支持 Ctrl+V 直接粘贴截图、拖拽上传任意数量与大小的图片、PDF、数据表与视频。</p></div>
+              <div class="dcard"><h4>🔗 逐句 [n] 精准溯源</h4><p>点击解答中任意 [n] 角标，右侧立即高亮定位原帖与热评楼层；支持拖拽调宽或收起。</p></div>
+              <div class="dcard"><h4>🚀 后台任务不中断</h4><p>搜索与流式生成期间可自由切换历史或笔记，顶部悬浮横幅实时汇报进度，随时一键返回。</p></div>
+            </div>
+          `
+        },
+        {
+          dark: false, tag: "09 · 效率跃升 ⑤ 秒级定位与高清输出",
+          html: `
+            <div class="deck-slide-title">聊 20 轮也不迷路，成果一键变身高清文档</div>
+            <div class="deck-slide-sub">两级目录 + ✨ AI 语义定位 + 自研零依赖 150 DPI A4 PDF 导出引擎。</div>
+            <div class="deck-cards c2">
+              <div class="dcard">
+                <h4>📑 两级目录 & ✨ AI 找</h4>
+                <p>• 吸顶阅读进度条实时显示当前轮次与章节<br/>• 问答对话、右侧原帖区、已存原帖库与笔记簿全面支持 ✨ AI 语义定位<br/>• 记不清原词？输入模糊印象，AI 帮你秒级跳到精确段落或楼层</p>
+              </div>
+              <div class="dcard" style="border-color:#2563eb;background:#eff6ff;">
+                <h4>📄 全域高质量导出矩阵</h4>
+                <p>• <strong>高清 PDF (.pdf)：</strong>零依赖自研引擎，离线直出 150 DPI A4 排版，桌面/手机一致<br/>• <strong>Markdown (.md)：</strong>完整保留表格、公式与原帖链接，直入 Obsidian / Notion<br/>• <strong>分享包 (.ebnote.json)：</strong>连同溯源原帖一键打包分享给队友导入</p>
+              </div>
+            </div>
+          `
+        },
+        {
+          dark: false, tag: "10 · 知识闭环 ⑥ 原帖库、笔记与三模式追问",
+          html: `
+            <div class="deck-slide-title">查完不是结束，而是个人知识库持续生长的起点</div>
+            <div class="deck-slide-sub">「已存原帖」支持单链接提取与一键去重，「我的笔记」支持独创三模式追问闭环。</div>
+            <div class="deck-cards c3">
+              <div class="dcard"><h4>Mode A · 原地追问</h4><p>在笔记阅读器底部直接深挖，可选「额外联网重搜」，结果一键追加写入原笔记或另存新篇。</p></div>
+              <div class="dcard" style="border-color:#2563eb;background:#eff6ff;"><h4>Mode B · 工作台联动回写</h4><p>一键带入双栏工作台进行多轮深度拆解，完成后点「同步更新回原笔记」无缝归档。</p></div>
+              <div class="dcard" style="border-color:#10b981;background:#ecfdf5;"><h4>Mode C · 多笔记联合综析</h4><p>批量勾选多篇专题笔记（或原帖）联合追问，跨主题交叉比对、提炼总纲级研报。</p></div>
+            </div>
+          `
+        },
+        {
+          dark: false, tag: "11 · 全端协同 ⑦ Android v1.0.2 与跨设备同步",
+          html: `
+            <div class="deck-slide-title">把整个多源知识工作台装进口袋：Android v1.0.2</div>
+            <div class="deck-slide-sub">仅约 2.4 MB 原生 Kotlin 轻壳，内置同源安卓伴侣引擎，目录结构与电脑 100% 互通。</div>
+            <div class="deck-cards c2">
+              <div class="dcard">
+                <h4>📱 原生级移动体验</h4>
+                <p>• <strong>SAF 真文件夹直连：</strong>持久化授权不丢权限<br/>• <strong>硬件指纹解锁：</strong>BiometricPrompt + Keystore 快捷解二次密码<br/>• <strong>安全登录接管页：</strong>拦截跳 App、切桌面 UA、一键存二维码<br/>• <strong>前台保活 & 系统分享：</strong>切后台不断流，其他 App 链接直发入库</p>
+              </div>
+              <div class="dcard" style="border-color:#10b981;background:#ecfdf5;">
+                <h4>🔄 电脑 ↔ 手机丝滑同步</h4>
+                <p>• <strong>ZIP 一键导出与智能合并：</strong>自动去重并保留双方新增，导入前自动备份，可选是否含 Cookie<br/>• <strong>无感自动同步：</strong>完美兼容 Syncthing / FolderSync / 坚果云双向同步同一文件夹</p>
+              </div>
+            </div>
+          `
+        },
+        {
+          dark: false, tag: "12 · 高频实战场景",
+          html: `
+            <div class="deck-slide-title">四类最受欢迎的日常提效场景</div>
+            <div class="deck-slide-sub">不同任务搭配不同数据源组合，把几小时的跨站爬楼压缩成 60 秒可核验研报。</div>
+            <div class="deck-cards c2">
+              <div class="dcard"><h4>🔬 学术科研与实验排错</h4><p>小木虫 + 知乎 + Reddit + YouTube · 粘贴数据图表多模态诊断，输出 LaTeX 排错笔记。</p></div>
+              <div class="dcard"><h4>💻 工程选型与排障</h4><p>Reddit + 知乎 + B站 + 官方文档 · 自动中英文改写，汇总真实生产环境踩坑与优化方案。</p></div>
+              <div class="dcard"><h4>🧭 消费避坑与旅行攻略</h4><p>小红书 + B站 + 知乎 + 抖音 · 静默抓取正文与真实高赞热评，过滤推广直看真实反馈。</p></div>
+              <div class="dcard"><h4>📊 行业调研与研报写作</h4><p>自定义站点 + NotebookLM · Mode C 多篇笔记联合追问，一键导出 150 DPI 高清汇报 PDF。</p></div>
+            </div>
+          `
+        },
+        {
+          dark: false, tag: "13 · 使用姿态与部署路径",
+          html: `
+            <div class="deck-slide-title">在线开箱即用，或 5 分钟完全自主托管</div>
+            <div class="deck-slide-sub">同一套纯净开源代码，灵活适配个人零门槛使用与开发者私有部署。</div>
+            <div class="deck-cards c3">
+              <div class="dcard" style="border-color:#10b981;background:#ecfdf5;"><h4>★ 在线版（推荐新手）</h4><p>直连 we-can-find.gaomuxipian.com，零部署开箱即用，Local-First 数据仍全归本机。</p></div>
+              <div class="dcard"><h4>☁ 自托管 Cloudflare</h4><p>Workers + D1 免费额度即够用；<code>npm run deploy</code> 自动注入自定义域名打包伴侣扩展。</p></div>
+              <div class="dcard"><h4>💻 本地 Python 单机</h4><p>FastAPI 轻量运行，Windows 双击 <code>start.bat</code> 秒启，支持本机 NotebookLM MCP 桥接。</p></div>
+            </div>
+          `
+        },
+        {
+          dark: true, tag: "14 · 立即开启",
+          html: `
+            <div class="deck-slide-title" style="font-size:clamp(28px,3.6vw,44px);">现在就开启你的 <span style="color:#34d399;">we-can-find</span> 工作台</div>
+            <div class="deck-slide-sub">添加任何来源，搜索任何信息——可核验、可沉淀、永远属于你自己。</div>
+            <div class="deck-cards c3" style="margin-bottom:14px;">
+              <div class="dcard"><h4>1. 在线访问</h4><p style="color:#93c5fd;font-family:var(--font-mono);">we-can-find.gaomuxipian.com</p></div>
+              <div class="dcard"><h4>2. 伴侣扩展 v2.1.4</h4><p>登录后进入「数据源」页一键下载已自动绑定域名的 .zip 安装包</p></div>
+              <div class="dcard"><h4>3. Android v1.0.2</h4><p>轻量 2.4 MB 原生客户端，内置伴侣引擎与 ZIP 跨端智能同步</p></div>
+            </div>
+            <div style="font-size:13px;color:#94a3b8;">💡 贴士：请务必妥善保存「二次密码」；推荐桌面 Chrome/Edge 搭配「多模型协同」获得最佳体验。</div>
+          `
+        }
+      ];
+
+      let deckIdx = 0;
+      const deckOverlay = document.getElementById("deck-overlay");
+      const deckCanvas = document.getElementById("deck-slide-canvas");
+      const deckCounter = document.getElementById("deck-counter");
+      const deckDots = document.getElementById("deck-dots");
+
+      function renderDeck() {
+        const s = SLIDES[deckIdx];
+        deckCanvas.className = "deck-slide" + (s.dark ? " dark" : "");
+        deckCanvas.innerHTML = `
+          <div class="deck-slide-head">
+            <span>${s.tag}</span>
+            <span>we-can-find · 产品介绍与使用指南</span>
+          </div>
+          <div class="deck-slide-body">${s.html}</div>
+          <div class="deck-slide-head">
+            <span>https://we-can-find.gaomuxipian.com</span>
+            <span style="font-family:var(--font-mono);">${String(deckIdx + 1).padStart(2, "0")} / ${SLIDES.length}</span>
+          </div>
+        `;
+        deckCanvas.querySelectorAll("[data-brand-icon]").forEach(img => { img.src = BRAND_ICON; });
+        deckCounter.textContent = `${deckIdx + 1} / ${SLIDES.length}`;
+        deckDots.innerHTML = SLIDES.map((sl, i) => `
+          <button type="button" class="deck-pill ${i === deckIdx ? "active" : ""}" data-idx="${i}">${String(i + 1).padStart(2, "0")}</button>
+        `).join("");
+        deckDots.querySelectorAll("button").forEach(b => b.addEventListener("click", () => {
+          deckIdx = Number(b.dataset.idx); renderDeck();
+        }));
+      }
+
+      function openDeck(start = 0) {
+        deckIdx = start;
+        deckOverlay.classList.add("active");
+        document.body.style.overflow = "hidden";
+        renderDeck();
+      }
+      function closeDeck() {
+        deckOverlay.classList.remove("active");
+        document.body.style.overflow = "";
+        if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+      }
+
+      document.getElementById("btn-open-deck").addEventListener("click", () => openDeck(0));
+      document.getElementById("btn-hero-deck").addEventListener("click", () => openDeck(0));
+      document.getElementById("btn-footer-deck").addEventListener("click", () => openDeck(0));
+      document.getElementById("btn-close-deck").addEventListener("click", closeDeck);
+      document.getElementById("btn-deck-prev").addEventListener("click", () => { if (deckIdx > 0) { deckIdx--; renderDeck(); } });
+      document.getElementById("btn-deck-next").addEventListener("click", () => { if (deckIdx < SLIDES.length - 1) { deckIdx++; renderDeck(); } });
+      document.getElementById("btn-deck-fs").addEventListener("click", () => {
+        if (!document.fullscreenElement) deckOverlay.requestFullscreen().catch(() => {});
+        else document.exitFullscreen().catch(() => {});
+      });
+
+      window.addEventListener("keydown", (e) => {
+        if (!deckOverlay.classList.contains("active")) return;
+        if (e.key === "Escape") closeDeck();
+        else if (e.key === "ArrowRight" || e.key === " " || e.key === "PageDown") {
+          e.preventDefault();
+          if (deckIdx < SLIDES.length - 1) { deckIdx++; renderDeck(); }
+        } else if (e.key === "ArrowLeft" || e.key === "PageUp") {
+          e.preventDefault();
+          if (deckIdx > 0) { deckIdx--; renderDeck(); }
+        }
+      });
+    })();
+  </script>
+</body>
+</html>

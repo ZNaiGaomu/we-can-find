@@ -219,6 +219,272 @@
     ];
   }
 
+  // --- Async bridge helper for Android native SAF Vault (window.AndroidVault) ---
+  const _androidVaultPending = new Map();
+  window.__WCF_VAULT_RESOLVE__ = function (reqId, ok, payload, isJsonEncoded = false) {
+    const entry = _androidVaultPending.get(reqId);
+    if (!entry) return;
+    clearTimeout(entry.timer);
+    _androidVaultPending.delete(reqId);
+    if (ok) {
+      if (isJsonEncoded && typeof payload === "string") {
+        try {
+          entry.resolve(JSON.parse(payload));
+        } catch (_parseErr) {
+          entry.reject(new Error("本地文件夹返回数据格式无效"));
+        }
+      } else {
+        entry.resolve(payload);
+      }
+    } else {
+      entry.reject(new Error(typeof payload === "string" ? payload : (payload && payload.error) || "本地文件夹操作失败"));
+    }
+  };
+
+  function hasAndroidVault() {
+    return typeof window !== "undefined" && Boolean(window.AndroidVault && typeof window.AndroidVault.call === "function");
+  }
+
+  function callAndroidVault(method, payload = {}, timeoutMs = 45000) {
+    return new Promise((resolve, reject) => {
+      if (!hasAndroidVault()) {
+        reject(new Error("当前环境不支持 Android SAF 目录桥接"));
+        return;
+      }
+      const reqId = `av_${Date.now()}_${Math.random().toString(36).slice(2, 9)}`;
+      const timer = setTimeout(() => {
+        _androidVaultPending.delete(reqId);
+        reject(new Error(`手机文件夹操作超时 (${method})`));
+      }, timeoutMs);
+      _androidVaultPending.set(reqId, { resolve, reject, timer });
+      try {
+        window.AndroidVault.call(reqId, method, JSON.stringify(payload || {}));
+      } catch (err) {
+        clearTimeout(timer);
+        _androidVaultPending.delete(reqId);
+        reject(err);
+      }
+    });
+  }
+
+  // --- Zero-dependency standard ZIP (STORE + DEFLATE-RAW via Web Streams) ---
+  const CRC_TABLE = new Uint32Array(256);
+  for (let i = 0; i < 256; i++) {
+    let c = i;
+    for (let k = 0; k < 8; k++) {
+      c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
+    }
+    CRC_TABLE[i] = c >>> 0;
+  }
+
+  function crc32(bytes) {
+    let c = 0xffffffff;
+    for (let i = 0; i < bytes.length; i++) {
+      c = CRC_TABLE[(c ^ bytes[i]) & 0xff] ^ (c >>> 8);
+    }
+    return (c ^ 0xffffffff) >>> 0;
+  }
+
+  async function deflateRawBytes(rawBytes) {
+    if (typeof CompressionStream === "undefined" || rawBytes.length < 128) {
+      return { method: 0, data: rawBytes };
+    }
+    try {
+      const cs = new CompressionStream("deflate-raw");
+      const writer = cs.writable.getWriter();
+      writer.write(rawBytes);
+      writer.close();
+      const buf = await new Response(cs.readable).arrayBuffer();
+      const comp = new Uint8Array(buf);
+      if (comp.length < rawBytes.length) {
+        return { method: 8, data: comp };
+      }
+    } catch (_e) {
+      // fallback to STORE
+    }
+    return { method: 0, data: rawBytes };
+  }
+
+  async function inflateRawBytes(compBytes) {
+    if (typeof DecompressionStream === "undefined") {
+      throw new Error("当前浏览器不支持解压 DEFLATE 格式 ZIP，请升级 Chrome / Edge / WebView");
+    }
+    const ds = new DecompressionStream("deflate-raw");
+    const writer = ds.writable.getWriter();
+    writer.write(compBytes);
+    writer.close();
+    const buf = await new Response(ds.readable).arrayBuffer();
+    return new Uint8Array(buf);
+  }
+
+  function sanitizeZipRelPath(rawName) {
+    const norm = String(rawName || "")
+      .replace(/\\/g, "/")
+      .replace(/^\/+/, "")
+      .trim();
+    if (!norm || norm.endsWith("/")) return null;
+    const parts = norm.split("/").filter(Boolean);
+    if (!parts.length) return null;
+    for (const seg of parts) {
+      if (seg === "." || seg === ".." || seg.includes("\0")) return null;
+    }
+    return parts;
+  }
+
+  async function buildZipUint8(entries) {
+    const enc = new TextEncoder();
+    const localParts = [];
+    const centralParts = [];
+    let offset = 0;
+
+    for (const item of entries) {
+      const nameBytes = enc.encode(item.name);
+      const rawBytes = item.bytes instanceof Uint8Array ? item.bytes : enc.encode(String(item.text ?? ""));
+      const crc = crc32(rawBytes);
+      const { method, data: compBytes } = await deflateRawBytes(rawBytes);
+
+      const lh = new Uint8Array(30);
+      const lv = new DataView(lh.buffer);
+      lv.setUint32(0, 0x04034b50, true);
+      lv.setUint16(4, 20, true);
+      lv.setUint16(6, 0x0800, true);
+      lv.setUint16(8, method, true);
+      lv.setUint32(14, crc, true);
+      lv.setUint32(18, compBytes.length, true);
+      lv.setUint32(22, rawBytes.length, true);
+      lv.setUint16(26, nameBytes.length, true);
+      localParts.push(lh, nameBytes, compBytes);
+
+      const ch = new Uint8Array(46);
+      const cv = new DataView(ch.buffer);
+      cv.setUint32(0, 0x02014b50, true);
+      cv.setUint16(4, 20, true);
+      cv.setUint16(6, 20, true);
+      cv.setUint16(8, 0x0800, true);
+      cv.setUint16(10, method, true);
+      cv.setUint32(16, crc, true);
+      cv.setUint32(20, compBytes.length, true);
+      cv.setUint32(24, rawBytes.length, true);
+      cv.setUint16(28, nameBytes.length, true);
+      cv.setUint32(42, offset, true);
+      centralParts.push(ch, nameBytes);
+
+      offset += 30 + nameBytes.length + compBytes.length;
+    }
+
+    let centralLen = 0;
+    for (const p of centralParts) centralLen += p.length;
+    const eocd = new Uint8Array(22);
+    const ev = new DataView(eocd.buffer);
+    ev.setUint32(0, 0x06054b50, true);
+    ev.setUint16(8, entries.length, true);
+    ev.setUint16(10, entries.length, true);
+    ev.setUint32(12, centralLen, true);
+    ev.setUint32(16, offset, true);
+
+    const out = new Uint8Array(offset + centralLen + 22);
+    let pos = 0;
+    for (const p of localParts) { out.set(p, pos); pos += p.length; }
+    for (const p of centralParts) { out.set(p, pos); pos += p.length; }
+    out.set(eocd, pos);
+    return out;
+  }
+
+  async function parseZipUint8(bufInput) {
+    const bytes = bufInput instanceof Uint8Array ? bufInput : new Uint8Array(bufInput);
+    const dv = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+    // Find EOCD signature from end
+    let eocdOff = -1;
+    const minOff = Math.max(0, bytes.length - 65558);
+    for (let i = bytes.length - 22; i >= minOff; i--) {
+      if (dv.getUint32(i, true) === 0x06054b50) {
+        eocdOff = i;
+        break;
+      }
+    }
+    if (eocdOff < 0) throw new Error("无效的 ZIP 存档文件（未找到中央目录）");
+
+    const entryCount = dv.getUint16(eocdOff + 10, true);
+    const cdOffset = dv.getUint32(eocdOff + 16, true);
+    if (entryCount > 10000 || cdOffset >= bytes.length) {
+      throw new Error("ZIP 存档目录超出允许范围或已损坏");
+    }
+    const dec = new TextDecoder("utf-8");
+    const files = new Map();
+    const MAX_ENTRY_BYTES = 25 * 1024 * 1024;
+    const MAX_TOTAL_BYTES = 80 * 1024 * 1024;
+    const SKIP_BIN_RE = /\.(png|jpe?g|gif|webp|bmp|ico|pdf|zip|7z|rar|mp4|mp3|wav|mov|apk|aab|exe|dll|jks|keystore)$/i;
+    let totalExtracted = 0;
+
+    let ptr = cdOffset;
+    for (let i = 0; i < entryCount; i++) {
+      if (ptr + 46 > bytes.length || dv.getUint32(ptr, true) !== 0x02014b50) {
+        throw new Error("ZIP 存档目录损坏");
+      }
+      const method = dv.getUint16(ptr + 10, true);
+      const expectedCrc = dv.getUint32(ptr + 16, true);
+      const compSize = dv.getUint32(ptr + 20, true);
+      const uncompSize = dv.getUint32(ptr + 24, true);
+      const nameLen = dv.getUint16(ptr + 28, true);
+      const extraLen = dv.getUint16(ptr + 30, true);
+      const commentLen = dv.getUint16(ptr + 32, true);
+      const localOff = dv.getUint32(ptr + 42, true);
+      if (ptr + 46 + nameLen > bytes.length) throw new Error("ZIP 文件名越界");
+      const rawName = dec.decode(bytes.subarray(ptr + 46, ptr + 46 + nameLen));
+      ptr += 46 + nameLen + extraLen + commentLen;
+
+      const parts = sanitizeZipRelPath(rawName);
+      if (!parts) continue;
+      const joinedName = parts.join("/");
+      if (SKIP_BIN_RE.test(joinedName)) continue;
+      if (uncompSize > MAX_ENTRY_BYTES || totalExtracted + uncompSize > MAX_TOTAL_BYTES) {
+        throw new Error(`ZIP 存档体积超出安全限制（${joinedName}）`);
+      }
+      if (localOff + 30 > bytes.length || dv.getUint32(localOff, true) !== 0x04034b50) continue;
+      const lNameLen = dv.getUint16(localOff + 26, true);
+      const lExtraLen = dv.getUint16(localOff + 28, true);
+      const dataStart = localOff + 30 + lNameLen + lExtraLen;
+      if (dataStart < 0 || dataStart + compSize > bytes.length) {
+        throw new Error(`ZIP 条目数据截断损坏：${joinedName}`);
+      }
+      const compSlice = bytes.subarray(dataStart, dataStart + compSize);
+      let rawData;
+      if (method === 0) {
+        rawData = compSlice;
+      } else if (method === 8) {
+        rawData = await inflateRawBytes(compSlice);
+      } else {
+        continue;
+      }
+      totalExtracted += rawData.length;
+      if (rawData.length > MAX_ENTRY_BYTES || totalExtracted > MAX_TOTAL_BYTES) {
+        throw new Error("ZIP 解压后总体积超出 80MB 安全上限，已中止导入");
+      }
+      if (expectedCrc !== 0 && crc32(rawData) !== expectedCrc) {
+        throw new Error(`ZIP 文件校验损坏 (CRC32 不匹配)：${joinedName}`);
+      }
+      files.set(joinedName, dec.decode(rawData));
+    }
+
+    // If user zipped the outer folder itself (e.g. "we-can-find/vault_meta.json"), strip single common top directory
+    if (!files.has("vault_meta.json") && !files.has("account_config.enc.json")) {
+      const keys = Array.from(files.keys());
+      const firstSegs = new Set(keys.map((k) => k.split("/")[0]));
+      if (firstSegs.size === 1) {
+        const prefix = `${Array.from(firstSegs)[0]}/`;
+        if (keys.some((k) => k === `${prefix}vault_meta.json` || k === `${prefix}account_config.enc.json` || k === `${prefix}lab_notes/notes.json` || k === `${prefix}search_history/index.json`)) {
+          const stripped = new Map();
+          for (const [k, v] of files.entries()) {
+            const sub = k.slice(prefix.length);
+            if (sub) stripped.set(sub, v);
+          }
+          return stripped;
+        }
+      }
+    }
+    return files;
+  }
+
   class LocalVaultEngine {
     constructor() {
       this.username = "";
@@ -226,13 +492,22 @@
       this.dirHandle = null;
       this.pendingHandle = null;
       this.folderName = "";
-      this.mode = "none"; // "folder" | "indexeddb" | "none"
+      this.mode = "none"; // "folder" | "android_saf" | "indexeddb" | "none"
       this._writeLocks = new Map();
       this._logChain = Promise.resolve();
+      this._lastFingerprints = null;
     }
 
     supportsDirectoryPicker() {
-      return typeof window.showDirectoryPicker === "function";
+      return hasAndroidVault() || typeof window.showDirectoryPicker === "function";
+    }
+
+    isAndroidSaf() {
+      return this.mode === "android_saf";
+    }
+
+    isFolderConnected() {
+      return this.mode === "folder" || this.mode === "android_saf";
     }
 
     isUnlocked() {
@@ -244,8 +519,10 @@
         username: this.username,
         unlocked: this.isUnlocked(),
         mode: this.mode,
+        isFolder: this.isFolderConnected(),
+        isAndroid: hasAndroidVault(),
         folderName: this.folderName,
-        hasPendingHandle: Boolean(this.pendingHandle && !this.dirHandle),
+        hasPendingHandle: Boolean(this.pendingHandle && !this.dirHandle && this.mode !== "android_saf"),
         supportsPicker: this.supportsDirectoryPicker(),
       };
     }
@@ -257,6 +534,7 @@
       this.pendingHandle = null;
       this.folderName = "";
       this.mode = "none";
+      this._lastFingerprints = null;
     }
 
     async initForUser(username, secondPassword) {
@@ -266,8 +544,18 @@
       this.pendingHandle = null;
       this.folderName = "";
       this.mode = "indexeddb";
+      this._lastFingerprints = null;
 
-      if (this.supportsDirectoryPicker()) {
+      if (hasAndroidVault()) {
+        try {
+          const st = await callAndroidVault("getStatus", { username: this.username }, 8000);
+          if (st && st.bound) {
+            await this._attachAndroidSaf(st.folderName || "手机本地文件夹", false);
+          }
+        } catch (_err) {
+          // stay on indexeddb fallback until user picks a valid folder
+        }
+      } else if (typeof window.showDirectoryPicker === "function") {
         try {
           const saved = await idbGet(STORE_HANDLES, this.username);
           if (saved) {
@@ -284,11 +572,21 @@
         }
       }
 
-      await this.appendRunLog(`用户「${this.username}」已解锁本地加密引擎（存储模式: ${this.mode === "folder" ? "本地文件夹 " + this.folderName : "浏览器本地缓存"}）`);
+      const modeLabel =
+        this.mode === "android_saf"
+          ? `手机本地文件夹 ${this.folderName}`
+          : this.mode === "folder"
+          ? `本地文件夹 ${this.folderName}`
+          : "浏览器本地缓存";
+      await this.appendRunLog(`用户「${this.username}」已解锁本地加密引擎（存储模式: ${modeLabel}）`);
+      this._lastFingerprints = await this.captureFingerprints().catch(() => null);
       return this.getStatus();
     }
 
     async reauthorizePendingHandle() {
+      if (hasAndroidVault()) {
+        return this.bindFolder();
+      }
       if (!this.pendingHandle) {
         return this.bindFolder();
       }
@@ -298,15 +596,26 @@
       }
       await this._attachFolderHandle(this.pendingHandle, true);
       this.pendingHandle = null;
+      this._lastFingerprints = await this.captureFingerprints().catch(() => null);
       return this.getStatus();
     }
 
     async bindFolder() {
       if (!this.supportsDirectoryPicker()) {
-        throw new Error("当前浏览器不支持本地文件夹直连（建议使用 Chrome 或 Edge 桌面版），数据已自动安全保存在当前浏览器本地隔离库中，也可随时手动导出备份。");
+        throw new Error("当前浏览器不支持本地文件夹直连（建议使用电脑 Chrome/Edge 或 we-can-find 安卓 App），数据已自动安全保存在当前浏览器本地隔离库中，也可通过「导出存档包 (.zip)」随时备份互传。");
       }
       if (!this.isUnlocked()) {
         throw new Error("请先登录并输入二次密码解锁");
+      }
+      if (hasAndroidVault()) {
+        const picked = await callAndroidVault("pickFolder", { username: this.username }, 180000);
+        if (!picked || !picked.bound) {
+          throw new Error("已取消选择手机文件夹");
+        }
+        await this._attachAndroidSaf(picked.folderName || "手机本地文件夹", true);
+        await this.appendRunLog(`绑定手机本地存档文件夹成功：${this.folderName}`);
+        this._lastFingerprints = await this.captureFingerprints().catch(() => null);
+        return this.getStatus();
       }
       const handle = await window.showDirectoryPicker({
         id: "ecg_research_vault",
@@ -316,7 +625,83 @@
       await idbSet(STORE_HANDLES, this.username, handle);
       this.pendingHandle = null;
       await this.appendRunLog(`绑定本地存档文件夹成功：${this.folderName}`);
+      this._lastFingerprints = await this.captureFingerprints().catch(() => null);
       return this.getStatus();
+    }
+
+    async _attachAndroidSaf(folderName, migrateFromFallback = false) {
+      let existingMeta = null;
+      try {
+        const metaText = await callAndroidVault("readText", { username: this.username, path: "vault_meta.json" });
+        if (typeof metaText === "string" && metaText.trim()) existingMeta = JSON.parse(metaText);
+      } catch (_e) {
+        existingMeta = null;
+      }
+
+      if (existingMeta && existingMeta.owner && existingMeta.owner !== this.username) {
+        await callAndroidVault("unbindFolder", { username: this.username }).catch(() => {});
+        throw new Error(
+          `安全拦截：该手机文件夹已绑定给账号「${existingMeta.owner}」！为防止多用户数据混淆，请为当前账号「${this.username}」新建或选择一个专属空文件夹。`
+        );
+      }
+
+      try {
+        const encCfgText = await callAndroidVault("readText", { username: this.username, path: "account_config.enc.json" });
+        if (typeof encCfgText === "string" && encCfgText.trim()) {
+          await decryptJson(JSON.parse(encCfgText), this.secondPassword);
+        }
+      } catch (_decErr) {
+        await callAndroidVault("unbindFolder", { username: this.username }).catch(() => {});
+        throw new Error("该文件夹中的加密配置无法用当前二次密码解密，请核对是否选错文件夹或修改过二次密码。");
+      }
+
+      let fallbackSnapshot = null;
+      if (migrateFromFallback && this.mode === "indexeddb") {
+        const existingCfg = await callAndroidVault("readText", { username: this.username, path: "account_config.enc.json" }).catch(() => null);
+        if (!existingCfg) {
+          fallbackSnapshot = {
+            cfg: await this.loadAccountConfig(),
+            sessions: await this.loadAuthSessions(),
+            notes: await this.loadNotes(),
+            history: await this.listHistory(),
+            threads: await this.loadThreads(),
+          };
+        }
+      }
+
+      const metaObj = {
+        app: "we-can-find",
+        schema_version: 1,
+        owner: this.username,
+        encryption: "PBKDF2-SHA256(100k)+AES-256-GCM",
+        bound_at: existingMeta?.bound_at || nowStampStr(),
+        last_opened_at: nowStampStr(),
+      };
+      await callAndroidVault("writeText", {
+        username: this.username,
+        path: "vault_meta.json",
+        text: JSON.stringify(metaObj, null, 2),
+      });
+
+      this.mode = "android_saf";
+      this.folderName = folderName || "手机本地文件夹";
+      this.pendingHandle = null;
+
+      if (fallbackSnapshot) {
+        await this.saveAccountConfig(fallbackSnapshot.cfg);
+        if (Object.keys(fallbackSnapshot.sessions || {}).length > 0) {
+          await this.saveAuthSessions(fallbackSnapshot.sessions);
+        }
+        if ((fallbackSnapshot.notes || []).length > 0) {
+          await this.saveNotes(fallbackSnapshot.notes);
+        }
+        if ((fallbackSnapshot.threads || []).length > 0) {
+          await this.saveThreads(fallbackSnapshot.threads);
+        }
+        if ((fallbackSnapshot.history || []).length > 0) {
+          await this._writeText(["search_history", "index.json"], JSON.stringify(fallbackSnapshot.history, null, 2));
+        }
+      }
     }
 
     async _attachFolderHandle(handle, migrateFromFallback = false) {
@@ -432,6 +817,13 @@
     }
 
     async _readText(pathParts) {
+      if (this.mode === "android_saf" && hasAndroidVault()) {
+        const res = await callAndroidVault("readText", {
+          username: this.username,
+          path: pathParts.join("/"),
+        });
+        return typeof res === "string" ? res : null;
+      }
       if (this.mode === "folder" && this.dirHandle) {
         return this._fsReadText(this.dirHandle, pathParts);
       }
@@ -439,19 +831,45 @@
       return typeof val === "string" ? val : null;
     }
 
-    async _writeText(pathParts, text) {
-      const lockKey = `${this.username}::${pathParts.join("/")}`;
+    async _writeText(pathParts, text, opts = {}) {
+      const relPath = pathParts.join("/");
+      const lockKey = `${this.username}::${relPath}`;
       const prev = this._writeLocks.get(lockKey) || Promise.resolve();
       const next = prev
         .catch(() => {})
         .then(async () => {
-          if (this.mode === "folder" && this.dirHandle) {
+          if (this.mode === "android_saf" && hasAndroidVault()) {
+            await callAndroidVault("writeText", {
+              username: this.username,
+              path: relPath,
+              text: String(text ?? ""),
+            });
+          } else if (this.mode === "folder" && this.dirHandle) {
             await this._fsWriteText(this.dirHandle, pathParts, text);
           }
-          await idbSet(STORE_FALLBACK, this._fallbackKey(pathParts), text);
+          if (!(opts && opts.skipFallback && this.isFolderConnected())) {
+            await idbSet(STORE_FALLBACK, this._fallbackKey(pathParts), text);
+          }
+          // Keep fingerprint baseline synced with our own writes so resume never false-alerts
+          if (this._isTrackedFingerprintPath(relPath)) {
+            const fp = await this.captureFingerprints([relPath]).catch(() => null);
+            if (fp && Object.prototype.hasOwnProperty.call(fp, relPath)) {
+              if (!this._lastFingerprints) this._lastFingerprints = {};
+              this._lastFingerprints[relPath] = fp[relPath];
+            }
+          }
         });
       this._writeLocks.set(lockKey, next);
       await next;
+    }
+
+    _isTrackedFingerprintPath(relPath) {
+      return (
+        relPath === "account_config.enc.json" ||
+        relPath === "search_history/index.json" ||
+        relPath === "lab_notes/notes.json" ||
+        relPath === "saved_threads/threads.json"
+      );
     }
 
     // Verify second password offline against user's existing local AES-256-GCM encrypted vault blob
@@ -459,11 +877,17 @@
       const uname = String(username || "").trim();
       if (!uname || !secondPassword) return { status: "no_local_blob" };
       for (const fname of ["account_config.enc.json", "auth_sessions.enc.json"]) {
-        const raw = await idbGet(STORE_FALLBACK, `${uname}::${fname}`);
+        let raw = null;
+        if (hasAndroidVault()) {
+          raw = await callAndroidVault("readText", { username: uname, path: fname }, 5000).catch(() => null);
+        }
+        if (typeof raw !== "string" || !raw.trim()) {
+          raw = await idbGet(STORE_FALLBACK, `${uname}::${fname}`);
+        }
         if (typeof raw === "string" && raw.trim().startsWith("{")) {
           try {
             const parsed = JSON.parse(raw);
-            if (parsed && parsed.v && parsed.ct) {
+            if (parsed && parsed.v && (parsed.ciphertext || parsed.ct)) {
               await decryptJson(parsed, secondPassword);
               return { status: "ok" };
             }
@@ -473,6 +897,53 @@
         }
       }
       return { status: "no_local_blob" };
+    }
+
+    async captureFingerprints(targetPaths = null) {
+      const targets =
+        Array.isArray(targetPaths) && targetPaths.length > 0
+          ? targetPaths
+          : [
+              "account_config.enc.json",
+              "search_history/index.json",
+              "lab_notes/notes.json",
+              "saved_threads/threads.json",
+            ];
+      if (this.mode === "android_saf" && hasAndroidVault()) {
+        return await callAndroidVault("getFingerprints", { username: this.username, paths: targets }, 6000);
+      }
+      if (this.mode === "folder" && this.dirHandle) {
+        const out = {};
+        for (const p of targets) {
+          const parts = p.split("/");
+          try {
+            let dir = this.dirHandle;
+            for (let i = 0; i < parts.length - 1; i++) {
+              dir = await dir.getDirectoryHandle(parts[i], { create: false });
+            }
+            const fh = await dir.getFileHandle(parts[parts.length - 1], { create: false });
+            const f = await fh.getFile();
+            out[p] = `${f.lastModified}:${f.size}`;
+          } catch (_e) {
+            out[p] = "";
+          }
+        }
+        return out;
+      }
+      return null;
+    }
+
+    async checkExternalFolderChanges() {
+      if (!this.isFolderConnected() || !this.isUnlocked()) return false;
+      const nowFp = await this.captureFingerprints().catch(() => null);
+      if (!nowFp) return false;
+      if (!this._lastFingerprints) {
+        this._lastFingerprints = nowFp;
+        return false;
+      }
+      const changed = Object.keys(nowFp).some((k) => String(nowFp[k] || "") !== String(this._lastFingerprints[k] || ""));
+      this._lastFingerprints = nowFp;
+      return changed;
     }
 
     // --- Encrypted Account Config (API Keys, Collab Mode, Forums) ---
@@ -594,12 +1065,34 @@
         prevRec && prevRec.filename
           ? prevRec.filename.replace(/\.md$/i, "")
           : `${createdAt.replace(/[: ]/g, "-").replace(/--+/g, "_")}_${safeTitle}`;
+      const rawTurns = Array.isArray(record.turns)
+        ? record.turns
+        : Array.isArray(prevRec && prevRec.turns)
+        ? prevRec.turns
+        : null;
+      const cleanTurns = rawTurns
+        ? rawTurns
+            .filter((t) => t && (String(t.question || "").trim() || String(t.markdown || "").trim()))
+            .map((t, idx) => ({
+              index: idx,
+              question: String(t.question || (idx === 0 ? (prevRec && prevRec.question) || record.question || "" : `追问 #${idx}`)),
+              markdown: String(t.markdown || ""),
+              created_at: String(t.created_at || (idx === 0 ? createdAt : nowStampStr())),
+              attachments: Array.isArray(t.attachments)
+                ? t.attachments.map((a) => ({
+                    filename: String((a && a.filename) || "附件"),
+                    kind: String((a && a.kind) || ""),
+                  }))
+                : [],
+            }))
+        : undefined;
       const fullRec = {
         id,
         question: (prevRec && prevRec.question) || record.question || "",
         keywords_zh: record.keywords_zh || (prevRec && prevRec.keywords_zh) || "",
         keywords_en: record.keywords_en || (prevRec && prevRec.keywords_en) || "",
         ai_answer: record.ai_answer || "",
+        ...(cleanTurns && cleanTurns.length > 0 ? { turns: cleanTurns } : {}),
         citations: Array.isArray(record.citations) ? record.citations : [],
         source_receipts: Array.isArray(record.source_receipts) ? record.source_receipts : [],
         duration_sec: record.duration_sec || 0,
@@ -912,8 +1405,442 @@
         today_log: todayLog,
       };
     }
+
+    // --- Cross-Device Portable Vault ZIP Export & Smart-Merge Import ---
+
+    async exportVaultZip(opts = {}) {
+      if (!this.isUnlocked()) throw new Error("请先登录并解锁二次密码");
+      const includeCookies = opts.includeCookies !== false;
+      const includeLogs = Boolean(opts.includeLogs);
+      const entries = [];
+      const seen = new Set();
+      const pushFile = (relPath, text) => {
+        if (typeof text !== "string" || seen.has(relPath)) return;
+        seen.add(relPath);
+        entries.push({ name: relPath, text });
+      };
+
+      const metaObj = {
+        app: "we-can-find",
+        schema_version: 1,
+        owner: this.username,
+        encryption: "PBKDF2-SHA256(100k)+AES-256-GCM",
+        exported_at: nowStampStr(),
+      };
+      pushFile("vault_meta.json", JSON.stringify(metaObj, null, 2));
+
+      const rawCfg = await this._readText(["account_config.enc.json"]);
+      if (rawCfg) {
+        pushFile("account_config.enc.json", rawCfg);
+      } else {
+        const cfg = await this.loadAccountConfig();
+        const enc = await encryptJson(cfg, this.secondPassword);
+        pushFile("account_config.enc.json", JSON.stringify(enc, null, 2));
+      }
+
+      if (includeCookies) {
+        const rawSess = await this._readText(["auth_sessions.enc.json"]);
+        if (rawSess) pushFile("auth_sessions.enc.json", rawSess);
+      }
+
+      const history = await this.listHistory();
+      pushFile("search_history/index.json", JSON.stringify(history, null, 2));
+      for (const h of history) {
+        if (h && h.filename && !/[\\/]|^\.\.?$|\0/.test(h.filename)) {
+          const mdText = await this._readText(["search_history", h.filename]);
+          if (mdText) pushFile(`search_history/${h.filename}`, mdText);
+          const jsName = h.filename.replace(/\.md$/i, ".json");
+          const jsText = await this._readText(["search_history", jsName]);
+          if (jsText) pushFile(`search_history/${jsName}`, jsText);
+        }
+      }
+
+      const notes = await this.loadNotes();
+      pushFile("lab_notes/notes.json", JSON.stringify(notes, null, 2));
+      for (const n of notes) {
+        if (!n || !n.id) continue;
+        const slug = fileSafeSlug(n.title || `note_${n.id}`);
+        const fname = `note_${n.id}_${slug}.md`;
+        const mdText = await this._readText(["lab_notes", fname]);
+        if (mdText) pushFile(`lab_notes/${fname}`, mdText);
+      }
+
+      const threads = await this.loadThreads();
+      pushFile("saved_threads/threads.json", JSON.stringify(threads, null, 2));
+
+      if (includeLogs) {
+        const today = await this.readTodayLog();
+        if (today && today.content && today.content !== "今日暂无运行日志。") {
+          pushFile(`logs/${today.filename}`, today.content);
+        }
+      }
+
+      const zipBytes = await buildZipUint8(entries);
+      const stamp = todayDateStr().replace(/-/g, "");
+      await this.appendRunLog(`已导出跨端存档包 (.zip)：共 ${entries.length} 个文件（${zipBytes.length} bytes，含Cookie=${includeCookies}）`);
+      return {
+        bytes: zipBytes,
+        fileCount: entries.length,
+        filename: `we-can-find-vault_${fileSafeSlug(this.username)}_${stamp}.zip`,
+      };
+    }
+
+    async importVaultZip(zipBuf, opts = {}) {
+      if (!this.isUnlocked()) throw new Error("请先登录并解锁二次密码");
+      const includeCookies = opts.includeCookies !== false;
+      const files = await parseZipUint8(zipBuf);
+      if (!files.size) throw new Error("该 ZIP 压缩包中未发现有效存档文件");
+
+      // 1. Validate owner to block cross-account mixup
+      if (files.has("vault_meta.json")) {
+        let meta = null;
+        try {
+          meta = JSON.parse(files.get("vault_meta.json"));
+        } catch (_e) {
+          throw new Error("vault_meta.json 格式损坏，已中止导入");
+        }
+        if (meta && meta.owner && meta.owner !== this.username) {
+          throw new Error(
+            `安全拦截：该存档包属于账号「${meta.owner}」，无法导入当前账号「${this.username}」！`
+          );
+        }
+      }
+
+      // 2. Test-decrypt encrypted blobs BEFORE mutating any local file!
+      let importedCfg = null;
+      if (files.has("account_config.enc.json")) {
+        try {
+          const encObj = JSON.parse(files.get("account_config.enc.json"));
+          importedCfg = await decryptJson(encObj, this.secondPassword);
+        } catch (_e) {
+          throw new Error("存档包中的加密配置 (account_config.enc.json) 无法用当前二次密码解密，请确认两端二次密码一致（本地数据未被改动）");
+        }
+      }
+
+      let importedSessions = null;
+      if (includeCookies && files.has("auth_sessions.enc.json")) {
+        try {
+          const encSess = JSON.parse(files.get("auth_sessions.enc.json"));
+          importedSessions = await decryptJson(encSess, this.secondPassword);
+        } catch (_e) {
+          throw new Error("存档包中的加密登录态 (auth_sessions.enc.json) 无法用当前二次密码解密，已中止导入（本地数据未被改动）");
+        }
+      }
+
+      // 2b. Pre-parse ALL plaintext JSON tables BEFORE mutating ANY local file (atomic pre-validation!)
+      let impNotes = null;
+      if (files.has("lab_notes/notes.json")) {
+        try {
+          const parsed = JSON.parse(files.get("lab_notes/notes.json"));
+          if (!Array.isArray(parsed)) throw new Error("not array");
+          impNotes = parsed;
+        } catch (_e) {
+          throw new Error("存档包中的笔记索引 (lab_notes/notes.json) 格式损坏，已中止导入（本地数据未被改动）");
+        }
+      }
+      let impThreads = null;
+      if (files.has("saved_threads/threads.json")) {
+        try {
+          const parsed = JSON.parse(files.get("saved_threads/threads.json"));
+          if (!Array.isArray(parsed)) throw new Error("not array");
+          impThreads = parsed;
+        } catch (_e) {
+          throw new Error("存档包中的原帖库 (saved_threads/threads.json) 格式损坏，已中止导入（本地数据未被改动）");
+        }
+      }
+      let impHist = null;
+      if (files.has("search_history/index.json")) {
+        try {
+          const parsed = JSON.parse(files.get("search_history/index.json"));
+          if (!Array.isArray(parsed)) throw new Error("not array");
+          impHist = parsed;
+        } catch (_e) {
+          throw new Error("存档包中的检索历史 (search_history/index.json) 格式损坏，已中止导入（本地数据未被改动）");
+        }
+      }
+
+      // 3. Automatic pre-import snapshot backup (skip IndexedDB duplication when folder is connected)
+      const backupTag = nowStampStr().replace(/[: ]/g, "-");
+      const backupDir = `_backup_before_import/${backupTag}`;
+      for (const rel of [
+        ["vault_meta.json"],
+        ["account_config.enc.json"],
+        ["auth_sessions.enc.json"],
+        ["search_history", "index.json"],
+        ["lab_notes", "notes.json"],
+        ["saved_threads", "threads.json"],
+      ]) {
+        const oldTxt = await this._readText(rel);
+        if (typeof oldTxt === "string") {
+          await this._writeText(["_backup_before_import", backupTag, ...rel], oldTxt, { skipFallback: true });
+        }
+      }
+
+      // 4. Smart-merge account_config (models + custom sources)
+      let profilesAdded = 0;
+      let forumsAdded = 0;
+      if (importedCfg && typeof importedCfg === "object") {
+        const curCfg = await this.loadAccountConfig();
+        const nextProfiles = [...(curCfg.profiles || [])];
+        const pKeyOf = (p) => `${String(p.base_url || "").trim().toLowerCase()}|${String(p.model || "").trim().toLowerCase()}|${String(p.name || "").trim().toLowerCase()}`;
+        const seenP = new Set(nextProfiles.map(pKeyOf));
+        let maxPId = nextProfiles.reduce((m, x) => Math.max(m, Number(x.id || 0)), 0);
+        for (const ip of Array.isArray(importedCfg.profiles) ? importedCfg.profiles : []) {
+          const k = pKeyOf(ip);
+          if (!seenP.has(k)) {
+            seenP.add(k);
+            nextProfiles.push({ ...ip, id: ++maxPId });
+            profilesAdded++;
+          }
+        }
+
+        const nextForums = [...(curCfg.forums || [])];
+        const fKeyOf = (f) => `${String(f.base_url || "").trim().toLowerCase().replace(/\/+$/, "") || String(f.name || "").trim().toLowerCase()}`;
+        const seenF = new Set(nextForums.map(fKeyOf));
+        let maxFId = nextForums.reduce((m, x) => Math.max(m, Number(x.id || 0)), 0);
+        for (const inf of Array.isArray(importedCfg.forums) ? importedCfg.forums : []) {
+          const k = fKeyOf(inf);
+          if (!seenF.has(k)) {
+            seenF.add(k);
+            nextForums.push({ ...inf, id: ++maxFId });
+            forumsAdded++;
+          }
+        }
+
+        const useImpCollab = String(importedCfg.updated_at || "") > String(curCfg.updated_at || "");
+        await this.saveAccountConfig({
+          profiles: nextProfiles,
+          forums: nextForums,
+          collab_mode: useImpCollab && importedCfg.collab_mode != null ? String(importedCfg.collab_mode) : curCfg.collab_mode,
+        });
+      }
+
+      // 5. Smart-merge platform cookies (optional)
+      let cookiesMerged = 0;
+      if (includeCookies && importedSessions && typeof importedSessions === "object") {
+        const curSess = await this.loadAuthSessions();
+        const mergedSess = { ...curSess };
+        for (const [k, v] of Object.entries(importedSessions)) {
+          if (!v || typeof v !== "object") continue;
+          const prev = mergedSess[k];
+          if (!prev || String(v.updated_at || "") >= String(prev.updated_at || "")) {
+            mergedSess[k] = v;
+            cookiesMerged++;
+          }
+        }
+        await this.saveAuthSessions(mergedSess);
+      }
+
+      // 6. Smart-merge lab_notes (SOLVES cross-device ID=1 collision without shifting index map!)
+      let notesAdded = 0;
+      let notesUpdated = 0;
+      if (impNotes) {
+        const curNotes = await this.loadNotes();
+        const bySig = new Map();
+        const usedIds = new Set();
+        let maxId = 0;
+        for (let i = 0; i < curNotes.length; i++) {
+          const cn = curNotes[i];
+          const nid = Number(cn.id || 0);
+          if (nid > maxId) maxId = nid;
+          usedIds.add(String(cn.id));
+          const sig = `${String(cn.title || "").trim()}::${String(cn.created_at || "").trim()}`;
+          bySig.set(sig, i);
+        }
+        for (const inn of impNotes) {
+          if (!inn || typeof inn !== "object") continue;
+          const sig = `${String(inn.title || "").trim()}::${String(inn.created_at || "").trim()}`;
+          if (bySig.has(sig)) {
+            const idx = bySig.get(sig);
+            const existing = curNotes[idx];
+            const impTs = String(inn.updated_at || inn.created_at || "");
+            const curTs = String(existing.updated_at || existing.created_at || "");
+            const impNewer =
+              impTs > curTs ||
+              (impTs === curTs && String(inn.content || "").length > String(existing.content || "").length);
+            if (impNewer) {
+              curNotes[idx] = { ...existing, ...inn, id: existing.id };
+              await this.writeNoteMarkdown(curNotes[idx]);
+              notesUpdated++;
+            }
+          } else {
+            let assignedId = inn.id;
+            if (assignedId == null || usedIds.has(String(assignedId))) {
+              assignedId = ++maxId;
+            } else if (Number(assignedId) > maxId) {
+              maxId = Number(assignedId);
+            }
+            usedIds.add(String(assignedId));
+            const nextNote = {
+              ...inn,
+              id: assignedId,
+              citations: Array.isArray(inn.citations) ? inn.citations : [],
+            };
+            curNotes.push(nextNote);
+            bySig.set(sig, curNotes.length - 1);
+            await this.writeNoteMarkdown(nextNote);
+            notesAdded++;
+          }
+        }
+        curNotes.sort((a, b) =>
+          String(b.updated_at || b.created_at || "").localeCompare(String(a.updated_at || a.created_at || ""))
+        );
+        await this.saveNotes(curNotes);
+      }
+
+      // 7. Smart-merge saved_threads (dedup by URL, union star, reassign colliding IDs)
+      let threadsAdded = 0;
+      if (impThreads) {
+        const curThreads = await this.loadThreads();
+        const byKey = new Map();
+        const usedIds = new Set();
+        let maxId = 0;
+        for (const ct of curThreads) {
+          const tid = Number(ct.id || 0);
+          if (tid > maxId) maxId = tid;
+          usedIds.add(String(ct.id));
+          const k = ct.url || `${ct.forum_name || ""}::${ct.title || ""}`;
+          byKey.set(k, ct);
+        }
+        for (const it of impThreads) {
+          if (!it || typeof it !== "object") continue;
+          const k = it.url || `${it.forum_name || ""}::${it.title || ""}`;
+          const prev = byKey.get(k);
+          if (prev) {
+            prev.is_starred = prev.is_starred || it.is_starred ? 1 : 0;
+            if ((it.replies || []).length > (prev.replies || []).length) {
+              prev.replies = it.replies;
+            }
+          } else {
+            let assignedId = it.id;
+            if (assignedId == null || usedIds.has(String(assignedId))) {
+              assignedId = ++maxId;
+            } else if (Number(assignedId) > maxId) {
+              maxId = Number(assignedId);
+            }
+            usedIds.add(String(assignedId));
+            byKey.set(k, { ...it, id: assignedId });
+            threadsAdded++;
+          }
+        }
+        const merged = Array.from(byKey.values()).sort((a, b) => Number(b.id || 0) - Number(a.id || 0));
+        await this.saveThreads(merged);
+      }
+
+      // 8. Smart-merge search_history (preserve both sides, reassign colliding distinct IDs, never overwrite newer reports)
+      let historyAdded = 0;
+      if (impHist) {
+        const curHist = await this.listHistory();
+        const byId = new Map();
+        const bySig = new Map();
+        const usedFilenames = new Set();
+        for (let i = 0; i < curHist.length; i++) {
+          const ch = curHist[i];
+          byId.set(String(ch.id), i);
+          bySig.set(`${String(ch.question || "").trim()}::${String(ch.created_at || "").trim()}`, i);
+          if (ch.filename) usedFilenames.add(String(ch.filename));
+        }
+        const isSafeLeaf = (fn) => Boolean(fn && typeof fn === "string" && !/[\\/]|^\.\.?$|\0/.test(fn));
+        for (const ih of impHist) {
+          if (!ih || typeof ih !== "object") continue;
+          const sig = `${String(ih.question || "").trim()}::${String(ih.created_at || "").trim()}`;
+          const impTs = String(ih.updated_at || ih.created_at || "");
+          let shouldWriteFiles = false;
+          let targetFilename = isSafeLeaf(ih.filename) ? ih.filename : "";
+
+          if (bySig.has(sig)) {
+            const idx = bySig.get(sig);
+            const prev = curHist[idx];
+            const prevTs = String(prev.updated_at || prev.created_at || "");
+            const impNewer =
+              impTs > prevTs ||
+              (impTs === prevTs && String(ih.ai_answer || "").length > String(prev.ai_answer || "").length);
+            if (impNewer) {
+              curHist[idx] = {
+                ...prev,
+                ...ih,
+                ...(Array.isArray(ih.turns) && ih.turns.length ? { turns: ih.turns } : prev.turns ? { turns: prev.turns } : {}),
+                is_starred: Boolean(prev.is_starred || ih.is_starred),
+              };
+              shouldWriteFiles = true;
+            } else if (ih.is_starred && !prev.is_starred) {
+              prev.is_starred = true;
+            }
+          } else if (byId.has(String(ih.id))) {
+            const idx = byId.get(String(ih.id));
+            const prev = curHist[idx];
+            const prevTs = String(prev.updated_at || prev.created_at || "");
+            if (String(prev.question || "").trim() === String(ih.question || "").trim()) {
+              if (impTs > prevTs || (impTs === prevTs && String(ih.ai_answer || "").length > String(prev.ai_answer || "").length)) {
+                curHist[idx] = {
+                  ...prev,
+                  ...ih,
+                  ...(Array.isArray(ih.turns) && ih.turns.length ? { turns: ih.turns } : prev.turns ? { turns: prev.turns } : {}),
+                  is_starred: Boolean(prev.is_starred || ih.is_starred),
+                };
+                shouldWriteFiles = true;
+              } else if (ih.is_starred && !prev.is_starred) {
+                prev.is_starred = true;
+              }
+            } else {
+              const newId = Date.now() + Math.floor(Math.random() * 100000);
+              if (targetFilename && usedFilenames.has(targetFilename)) {
+                targetFilename = `${newId}_${targetFilename}`;
+              }
+              const nextRec = { ...ih, id: newId, ...(targetFilename ? { filename: targetFilename } : {}) };
+              curHist.push(nextRec);
+              byId.set(String(newId), curHist.length - 1);
+              bySig.set(sig, curHist.length - 1);
+              if (targetFilename) usedFilenames.add(targetFilename);
+              historyAdded++;
+              shouldWriteFiles = true;
+            }
+          } else {
+            if (targetFilename && usedFilenames.has(targetFilename)) {
+              targetFilename = `${ih.id || Date.now()}_${targetFilename}`;
+            }
+            const nextRec = targetFilename && targetFilename !== ih.filename ? { ...ih, filename: targetFilename } : ih;
+            curHist.push(nextRec);
+            byId.set(String(nextRec.id), curHist.length - 1);
+            bySig.set(sig, curHist.length - 1);
+            if (targetFilename) usedFilenames.add(targetFilename);
+            historyAdded++;
+            shouldWriteFiles = true;
+          }
+
+          if (shouldWriteFiles && isSafeLeaf(ih.filename) && targetFilename) {
+            if (files.has(`search_history/${ih.filename}`)) {
+              await this._writeText(["search_history", targetFilename], files.get(`search_history/${ih.filename}`));
+            }
+            const srcJsName = ih.filename.replace(/\.md$/i, ".json");
+            const dstJsName = targetFilename.replace(/\.md$/i, ".json");
+            if (srcJsName && dstJsName && files.has(`search_history/${srcJsName}`)) {
+              await this._writeText(["search_history", dstJsName], files.get(`search_history/${srcJsName}`));
+            }
+          }
+        }
+        curHist.sort((a, b) => String(b.updated_at || b.created_at || "").localeCompare(String(a.updated_at || a.created_at || "")));
+        await this.saveHistoryList(curHist);
+      }
+
+      this._lastFingerprints = await this.captureFingerprints().catch(() => null);
+      await this.appendRunLog(
+        `已完成跨端 ZIP 智能合并导入（备份于 ${backupDir}）：模型 +${profilesAdded}、数据源 +${forumsAdded}、Cookie ${cookiesMerged}、笔记 +${notesAdded}(更新${notesUpdated})、原帖 +${threadsAdded}、历史 +${historyAdded}`
+      );
+      return {
+        profilesAdded,
+        forumsAdded,
+        cookiesMerged,
+        notesAdded,
+        notesUpdated,
+        threadsAdded,
+        historyAdded,
+        backupDir,
+      };
+    }
   }
 
   window.LocalVault = new LocalVaultEngine();
   window.LocalVault.getDefaultForums = getDefaultForums;
+  window.LocalVault._zipUtils = { buildZipUint8, parseZipUint8, sanitizeZipRelPath };
 })();
